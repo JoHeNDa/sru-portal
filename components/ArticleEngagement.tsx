@@ -11,8 +11,8 @@ type Reaction = { member_id: string; kind: 'like' | 'unlike' };
 type Cmt = { id: number; member_id: string; parent_id: number | null; body: string; created_at: string };
 type Prof = { id: string; full_name: string; avatar_path: string | null };
 
-const PAGE = 5;       // top-level comments shown before "Show more"
-const MAX_INDENT = 3; // replies indent this many levels, then stay level so deep threads do not squeeze
+const PAGE = 5;
+const MAX_INDENT = 3;
 
 const UP = 'M7 11v9H3v-9zM7 11l4-8c2 0 3 1 3 3v3h6l-1 8H7';
 const DOWN = 'M7 13V4H3v9zM7 13l4 8c2 0 3-1 3-3v-3h6l-1-8H7';
@@ -20,14 +20,11 @@ const CHAT = 'M4 5h16v11H9l-5 4z';
 const Icon = ({ d }: { d: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
-const Badge = ({ n }: { n: number }) => <span className="min-w-5 rounded-full bg-gray-200 px-1.5 text-center text-xs font-medium text-gray-900">{n}</span>;
 const field = 'min-w-0 flex-1 rounded border border-gray-300 px-2 py-1.5 text-sm';
 const btn = 'button-primary px-3 py-1.5 text-sm disabled:opacity-50';
 const link = 'text-xs text-gray-600 hover:underline';
 
-// Like and Unlike on the left; the full reply tree opens in a space-saving dialog.
 export default function ArticleEngagement({ articleId }: { articleId: number }) {
-  const { confirm, modalState, handleConfirm, handleCancel } = useConfirm();
   const sb = useMemo(() => browser(), []);
   const pub = (p: string) => sb.storage.from('public-media').getPublicUrl(p).data.publicUrl;
   const [me, setMe] = useState<string | null>(null);
@@ -42,6 +39,7 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
   const [editId, setEditId] = useState<number | null>(null);
   const [editText, setEditText] = useState('');
   const [open, setOpen] = useState(false);
+  const [reactionsList, setReactionsList] = useState<'like' | 'unlike' | null>(null);
   const [openNodes, setOpenNodes] = useState<Set<number>>(new Set());
   const [shown, setShown] = useState(PAGE);
   const [note, setNote] = useState('');
@@ -51,15 +49,13 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const { confirm, modalState, handleConfirm, handleCancel } = useConfirm();
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        return;
-      }
+      if (event.key === 'Escape') { setOpen(false); return; }
       if (event.key !== 'Tab') return;
       const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled])',
@@ -67,13 +63,8 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
       if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', onKeyDown);
@@ -95,17 +86,22 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
       const error = r.error ?? c.error;
       console.error('Article discussion could not be loaded:', error);
       setFailed(true);
-      setNote(`Could not load the discussion: ${error?.message ?? "Unknown error"}`);
+      setNote(`Could not load the discussion: ${error?.message ?? 'Unknown error'}`);
       return;
     }
     setFailed(false);
-    setRx((r.data as Reaction[]) ?? []); setCm((c.data as Cmt[]) ?? []);
-    const ids = Array.from(new Set((c.data ?? []).map((x: Cmt) => x.member_id)));
+    setRx((r.data as Reaction[]) ?? []);
+    setCm((c.data as Cmt[]) ?? []);
+    // Profiles for both commenters AND reactors
+    const ids = Array.from(new Set<string>([
+      ...(c.data ?? []).map((x: Cmt) => x.member_id),
+      ...(r.data ?? []).map((x: Reaction) => x.member_id),
+    ]));
     if (ids.length) {
       const { data, error } = await sb.from('public_profiles').select('id,full_name,avatar_path').in('id', ids);
       if (error) {
-        console.error('Comment author profiles could not be loaded:', error);
-        setNote(`Comments loaded, but author profiles could not be fetched: ${error?.message ?? "Unknown error"}`);
+        console.error('Author profiles could not be loaded:', error);
+        setNote(`Loaded, but author profiles could not be fetched: ${error?.message ?? 'Unknown error'}`);
         return;
       }
       setProfs(Object.fromEntries((data ?? []).map((p: Prof) => [p.id, p])));
@@ -129,7 +125,6 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
     })();
   }, [sb, load]);
 
-  // Keep the thread stable if legacy comments refer to a missing parent or contain a cycle.
   const kids = useMemo(() => {
     const ids = new Set(cm.map(c => c.id));
     const parents = new Map<number, number | null>();
@@ -138,7 +133,6 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
         ? comment.parent_id
         : null);
     });
-
     const complete = new Set<number>();
     for (const comment of cm) {
       const path: number[] = [];
@@ -157,7 +151,6 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
       }
       path.forEach(id => complete.add(id));
     }
-
     const map = new Map<number, Cmt[]>();
     cm.forEach(c => {
       const key = parents.get(c.id) ?? 0;
@@ -181,10 +174,21 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
   const mine = rx.find(x => x.member_id === me)?.kind;
   const likes = rx.filter(x => x.kind === 'like').length;
   const unlikes = rx.filter(x => x.kind === 'unlike').length;
+  const likePeople = rx.filter(x => x.kind === 'like').map(x => ({
+    id: x.member_id,
+    full_name: profs[x.member_id]?.full_name ?? null,
+    avatar_path: profs[x.member_id]?.avatar_path ?? null,
+  }));
+  const unlikePeople = rx.filter(x => x.kind === 'unlike').map(x => ({
+    id: x.member_id,
+    full_name: profs[x.member_id]?.full_name ?? null,
+    avatar_path: profs[x.member_id]?.avatar_path ?? null,
+  }));
 
   async function react(kind: 'like' | 'unlike') {
     if (!me) return setNote('Only members can like or comment.');
     if (busy) return;
+    playUiSound('pop');
     setBusy(true);
     const { error } = mine === kind
       ? await sb.from('article_reactions').delete().eq('article_id', articleId).eq('member_id', me)
@@ -234,10 +238,9 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
     else playUiSound('delete');
     load();
   }
-  const toggle = (id: number) => setOpenNodes(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggle = (id: number) => setOpenNodes(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const cancelOn = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === 'Escape') fn(); };
 
-  // One comment, then (when expanded) its replies. A plain function, so typing never loses focus.
   const node = (c: Cmt, depth: number): React.ReactNode => {
     const p = profs[c.member_id];
     const name = p?.full_name ?? 'Member';
@@ -303,7 +306,6 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
         }
       }
     }
-
     return (
       <div>
         <div className="divide-y divide-gray-100">
@@ -317,25 +319,76 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
     );
   };
 
-  const pill = 'gap-1.5 px-2.5 py-1 text-sm disabled:opacity-60';
+  // Split pill: [ 👍 Like | count ] and [ 👎 Unlike | count ]
+  const likeActive = mine === 'like';
+  const unlikeActive = mine === 'unlike';
+
   return (
     <section className="mt-6">
-      <div className="flex items-center justify-between border-y border-gray-200 py-2">
-        <div className="flex gap-2">
-          <button disabled={busy} onClick={() => react('like')} aria-pressed={mine === 'like'} className={`button-success ${pill}`}><Icon d={UP} />Like<Badge n={likes} /></button>
-          <button disabled={busy} onClick={() => react('unlike')} aria-pressed={mine === 'unlike'} className={`button-danger ${pill}`}><Icon d={DOWN} />Unlike<Badge n={unlikes} /></button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-gray-200 py-2">
+        <div className="flex flex-wrap gap-2">
+          {/* LIKE pill */}
+          <div className={`inline-flex items-stretch overflow-hidden rounded-lg border ${likeActive ? 'border-green-700' : 'border-green-200'}`}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => react('like')}
+              aria-pressed={likeActive}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium transition disabled:opacity-60 ${likeActive ? 'bg-green-700 text-white' : 'bg-green-50 text-green-800 hover:bg-green-100'}`}
+            >
+              <Icon d={UP} />Like
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReactionsList('like'); setOpen(false); }}
+              aria-label={`See ${likes} ${likes === 1 ? 'person' : 'people'} who liked this article`}
+              className={`flex items-center border-l px-2 py-1 text-xs font-semibold transition ${likeActive ? 'border-green-600 bg-green-700 text-white hover:bg-green-800' : 'border-green-200 bg-green-50 text-green-800 hover:bg-green-100'}`}
+            >
+              {likes}
+            </button>
+          </div>
+
+          {/* UNLIKE pill */}
+          <div className={`inline-flex items-stretch overflow-hidden rounded-lg border ${unlikeActive ? 'border-red-700' : 'border-red-200'}`}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => react('unlike')}
+              aria-pressed={unlikeActive}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium transition disabled:opacity-60 ${unlikeActive ? 'bg-red-700 text-white' : 'bg-red-50 text-red-800 hover:bg-red-100'}`}
+            >
+              <Icon d={DOWN} />Unlike
+            </button>
+            <button
+              type="button"
+              onClick={() => { setReactionsList('unlike'); setOpen(false); }}
+              aria-label={`See ${unlikes} ${unlikes === 1 ? 'person' : 'people'} who disliked this article`}
+              className={`flex items-center border-l px-2 py-1 text-xs font-semibold transition ${unlikeActive ? 'border-red-600 bg-red-700 text-white hover:bg-red-800' : 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100'}`}
+            >
+              {unlikes}
+            </button>
+          </div>
         </div>
-        <button ref={triggerRef} onClick={() => setOpen(true)} className={`button-choice ${pill}`}><Icon d={CHAT} />Comments<Badge n={cm.length} /></button>
+
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => { setOpen(true); setReactionsList(null); }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          <Icon d={CHAT} />Comments
+          <span className="min-w-5 rounded-full bg-gray-200 px-1.5 text-center text-xs font-medium text-gray-900">{cm.length}</span>
+        </button>
       </div>
+
       {ready && !me && <p className="mt-2 text-sm text-gray-600">Only members can like or comment. <Link className="underline" href="/join">Become a member</Link></p>}
       {note && <p className="mt-2 text-sm text-gray-700">{note}</p>}
 
+      {/* Comments modal */}
       {open && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6"
-          onMouseDown={event => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
+          onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}
         >
           <div
             ref={dialogRef}
@@ -357,6 +410,20 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
           </div>
         </div>
       )}
+
+      {/* Reactions list modal */}
+      {reactionsList && (
+        <ReactionsModal
+          kind={reactionsList}
+          people={reactionsList === 'like' ? likePeople : unlikePeople}
+          otherCount={reactionsList === 'like' ? unlikes : likes}
+          otherKind={reactionsList === 'like' ? 'unlike' : 'like'}
+          onClose={() => setReactionsList(null)}
+          onSwitch={() => setReactionsList(reactionsList === 'like' ? 'unlike' : 'like')}
+          pub={pub}
+        />
+      )}
+
       <ConfirmModal
         open={!!modalState}
         title={modalState?.title ?? ''}
@@ -369,5 +436,101 @@ export default function ArticleEngagement({ articleId }: { articleId: number }) 
         busy={false}
       />
     </section>
+  );
+}
+
+function ReactionsModal({
+  kind, people, otherCount, otherKind, onClose, onSwitch, pub,
+}: {
+  kind: 'like' | 'unlike';
+  people: Array<{ id: string; full_name: string | null; avatar_path: string | null }>;
+  otherCount: number;
+  otherKind: 'like' | 'unlike';
+  onClose: () => void;
+  onSwitch: () => void;
+  pub: (p: string) => string;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    returnFocusRef.current = document.activeElement as HTMLElement;
+    const previousOverflow = document.body.style.overflow;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab') return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+      returnFocusRef.current?.focus();
+    };
+  }, [onClose]);
+
+  const label = kind === 'like' ? 'Liked by' : 'Disliked by';
+  const otherLabel = otherKind === 'like' ? 'See who liked' : 'See who disliked';
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reactions-title"
+        className="flex max-h-[80vh] w-full max-w-md animate-rise-in flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+          <div>
+            <h3 id="reactions-title" className="font-serif text-base font-semibold">{label}</h3>
+            <p className="text-xs text-gray-500">{people.length} {people.length === 1 ? 'person' : 'people'}</p>
+          </div>
+          <button ref={closeRef} type="button" className="button-neutral px-3 py-1.5 text-xs" onClick={onClose}>Close</button>
+        </header>
+        <div className="overflow-y-auto">
+          {people.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-gray-500">No reactions yet.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {people.map(p => {
+                const name = p.full_name ?? 'Member';
+                return (
+                  <li key={p.id}>
+                    <Link
+                      href={`/profile?id=${p.id}`}
+                      onClick={onClose}
+                      className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-gray-50"
+                    >
+                      <Avatar name={name} src={p.avatar_path ? pub(p.avatar_path) : ''} size="h-9 w-9" />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-900">{name}</span>
+                      <span aria-hidden="true" className="text-xs text-gray-400">View profile</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {otherCount > 0 && (
+          <footer className="border-t border-gray-200 px-4 py-2.5">
+            <button type="button" onClick={onSwitch} className="text-xs font-medium text-gray-600 hover:underline">
+              {otherLabel} ({otherCount})
+            </button>
+          </footer>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-export type UiSound = 'success' | 'delete' | 'attention';
+export type UiSound = 'success' | 'delete' | 'attention' | 'pop';
 
 const SOUND_SETTING = 'sru-ui-sounds';
 const VOLUME_SETTING = 'sru-ui-volume';

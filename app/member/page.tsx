@@ -77,16 +77,17 @@ export default function MemberPage() {
           <Link href="/member/cv" className="rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Generate CV</Link>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-gray-50 px-3 py-2">
-          {active
-            ? <p><b className="text-green-700">Active</b> until 31 December {m!.paid_through_year}.</p>
-            : <p><b className="text-red-700">Expired</b> on 31 December {m!.paid_through_year}.</p>}
+          {/* Status pill */}
+          <p>
+            Status: <b className={active ? 'text-green-700' : 'text-red-700'}>{active ? 'Active' : 'Expired'}</b>
+          </p>
           {!active && t && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-gray-600">Renewal {money(t.renewal_fee)}; any late fine is confirmed at checkout.</p>
               <button onClick={renew} className={btn}>Renew with Pesapal</button>
             </div>
           )}
-          {active && <p className="text-gray-500">Renewal opens after 31 December.</p>}
+          
           {payMsg && <p className="mt-2 text-red-700">{payMsg}</p>}
         </div>
       </WaveCard>
