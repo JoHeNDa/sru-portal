@@ -1058,3 +1058,57 @@ textarea:is(:focus, :focus-visible) {
     padding-right: 1rem;
   }
 }
+
+/* ============================================================
+   UI pass v1 — tooltip, primary button, type scale
+   ============================================================ */
+
+@media (max-width: 767px) {
+  .tooltip-trigger::after { display: none; }
+}
+
+.button-primary {
+  border-color: #111318;
+  background: #111318;
+  color: #ffffff;
+}
+.button-primary:hover:not(:disabled) {
+  border-color: #2a2d35;
+  background: #2a2d35;
+  color: #ffffff;
+}
+.button-primary:active:not(:disabled),
+.button-primary[aria-pressed="true"] {
+  border-color: #090a0d;
+  background: #090a0d;
+  color: #ffffff;
+}
+
+button[class~="bg-teal-800"],
+a[class~="bg-teal-800"],
+button[class~="bg-gray-900"],
+a[class~="bg-gray-900"],
+button[class~="bg-black"],
+a[class~="bg-black"] {
+  border-color: #111318;
+  background-color: #111318;
+  color: #ffffff;
+}
+button[class~="bg-teal-800"]:hover:not(:disabled),
+a[class~="bg-teal-800"]:hover,
+button[class~="bg-gray-900"]:hover:not(:disabled),
+a[class~="bg-gray-900"]:hover,
+button[class~="bg-black"]:hover:not(:disabled),
+a[class~="bg-black"]:hover {
+  border-color: #2a2d35;
+  background-color: #2a2d35;
+  color: #ffffff;
+}
+
+.page-title { font-size: 1.875rem; line-height: 1.15; }
+@media (min-width: 640px) { .page-title { font-size: 2.25rem; } }
+@media (min-width: 1024px) { .page-title { font-size: 3rem; } }
+
+.section-title { font-size: 1.5rem; line-height: 1.2; }
+@media (min-width: 640px) { .section-title { font-size: 1.875rem; } }
+

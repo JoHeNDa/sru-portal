@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { browser } from '@/lib/browser';
@@ -94,7 +94,7 @@ export default function SiteSearch() {
         <Icon name="search" className="h-4 w-4" />
       </button>
       {open && (
-        <div id="site-search-panel" className="absolute right-0 top-full z-[70] mt-2 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xl">
+        <div id="site-search-panel" className="fixed inset-x-3 top-16 z-[70] mt-0 w-auto overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[min(22rem,calc(100vw-2rem))]">
           <label className="sr-only" htmlFor="site-search">Search the SRU website</label>
           <div data-site-search-box className="flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 transition focus-within:border-gray-900 focus-within:bg-white focus-within:ring-0">
             <Icon name="search" className="h-4 w-4 shrink-0 text-gray-500" />
