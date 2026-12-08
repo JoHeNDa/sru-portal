@@ -13,7 +13,7 @@ import { useInView } from '@/lib/use-in-view';
 
 type Slide = { id: number; headline: string; body: string | null; button_label: string | null; button_href: string | null; image_path: string | null };
 type Art = { id: number; title: string; body: string; image_path: string | null; created_at: string; author_id: string | null };
-type Showcase = { slot: number; label: string | null; sub_label: string | null; message: string; image_path: string | null };
+type Showcase = { slot: number; label: string | null; sub_label: string | null; message: string; image_path: string | null; brand_name: string | null; brand_logo_path: string | null; brand_url: string | null };
 type Ev = EventRow;
 type Com = { term_id: number; starts_on: string; ends_on: string | null; is_current: boolean; role: string; full_name: string; photo_path: string | null; message: string | null };
 type Prof = { id: string; full_name: string; avatar_path: string | null };
@@ -61,24 +61,53 @@ function CountUp({ value }: { value: number }) {
 
 function ShowcaseBand({ item, pub, reverse }: { item: Showcase | undefined; pub: Pub; reverse: boolean }) {
   if (!item?.image_path || !item.message.trim()) return null;
+
+  const url = item.brand_url?.trim() || null;
+  const brandName = item.brand_name?.trim() || item.label?.trim() || 'Sponsored';
+  const headline = item.label?.trim() || '';
+  const tagline = item.sub_label?.trim() || '';
+
   return (
     <RevealSection className="border-b border-gray-200 bg-white py-12 md:py-16">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 lg:grid-cols-2 lg:gap-14">
-        <WaveCard index={reverse ? 1 : 0} className={`min-w-0 ${reverse ? 'lg:order-2' : 'lg:order-1'}`}>
-          <figure>
-            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-md">
-              <Image src={pub(item.image_path)} alt={item.label?.trim() || item.sub_label?.trim() || ''} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+      <div className="mx-auto max-w-7xl px-6">
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-600">Sponsored</span>
+          <span className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Paid partnership with {brandName}</span>
+        </div>
+
+        <div className={`grid items-stretch gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 ${reverse ? 'lg:[&>*:first-child]:order-2' : ''}`}>
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gray-100 sm:aspect-[16/9]">
+            <Image src={pub(item.image_path)} alt={headline || brandName} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+          </div>
+
+          <div className="flex flex-col justify-center gap-4">
+            <div className="flex items-center gap-4">
+              {item.brand_logo_path ? (
+                <span className="relative inline-flex h-10 max-w-[9rem] shrink-0 items-center">
+                  <Image src={pub(item.brand_logo_path)} alt="" width={160} height={40} className="h-full w-auto object-contain" />
+                </span>
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-sm font-semibold text-gray-700">{brandName.slice(0, 1).toUpperCase()}</span>
+              )}
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">In partnership with</p>
+                <p className="truncate text-sm font-semibold text-gray-900">{brandName}</p>
+              </div>
             </div>
-            <figcaption className="mt-3">
-              <span className="mb-2 inline-flex rounded-full border border-gray-200 bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-600">Ad</span>
-              {item.label?.trim() && <TextReveal className="font-serif text-2xl font-semibold leading-tight text-gray-950 sm:text-3xl">{item.label.trim()}</TextReveal>}
-              {item.sub_label?.trim() && <TextReveal delay={90} className="mt-1 text-sm font-normal text-gray-500 sm:text-base">{item.sub_label.trim()}</TextReveal>}
-            </figcaption>
-          </figure>
-        </WaveCard>
-        <WaveCard index={reverse ? 0 : 1} className={`min-w-0 ${reverse ? 'lg:order-1' : 'lg:order-2'}`}>
-          <p className="whitespace-pre-line text-base leading-7 text-gray-700 sm:text-lg sm:leading-8">{item.message}</p>
-        </WaveCard>
+
+            {headline && <h2 className="font-serif text-2xl font-semibold leading-tight text-gray-950 sm:text-3xl lg:text-4xl"><TextReveal>{headline}</TextReveal></h2>}
+            {tagline && <p className="text-sm font-medium text-gray-600 sm:text-base">{tagline}</p>}
+            <p className="whitespace-pre-line text-sm leading-6 text-gray-700 sm:text-base sm:leading-7">{item.message}</p>
+
+            {url && (
+              <div className="pt-1">
+                <a href={url} target="_blank" rel="noopener noreferrer sponsored" className="group inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-black hover:shadow-md">
+                  Visit website<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </RevealSection>
   );
@@ -114,7 +143,6 @@ function Hero({ slides, pub }: { slides: Slide[]; pub: Pub }) {
       </div>
     </section>
   );
-
   return (
     <section aria-label="Featured information" className="hero-entrance relative isolate overflow-hidden bg-[#090a0d] text-white">
       {slides.map((s, k) => {
@@ -285,7 +313,7 @@ export default function Home() {
         sb.rpc('public_committee'),
         sb.rpc('member_stats'),
         sb.from('site_settings').select('key,value'),
-        sb.from('homepage_showcases').select('slot,label,sub_label,message,image_path').order('slot'),
+        sb.from('homepage_showcases').select('slot,label,sub_label,message,image_path,brand_name,brand_logo_path,brand_url').order('slot'),
       ]);
       setSlides(h.data ?? []); setArts(a.data ?? []); setEvs(e.data ?? []); setToday(localToday()); setCom(c.data ?? []);
       setShowcases((showcaseResult.data ?? []) as Showcase[]);
