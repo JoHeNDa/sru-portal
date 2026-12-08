@@ -1,6 +1,7 @@
-'use client';
+﻿'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { browser } from '@/lib/browser';
 import { Avatar, fmt, StatusBadge } from '@/components/ui';
 import Icon from '@/components/Icon';
@@ -20,31 +21,9 @@ type Pub = (p: string) => string;
 
 function CaptionLine() {
   const { ref, isVisible } = useInView<HTMLSpanElement>(0);
-
   return (
-    <span
-      ref={ref}
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: '3rem',
-        height: 2,
-      }}
-    >
-      <span
-        data-caption-line
-        style={{
-          display: 'block',
-          width: '100%',
-          height: '100%',
-          backgroundColor: '#111318',
-        transform: `scaleX(${isVisible ? 1 : 0})`,
-        transformOrigin: 'left center',
-        transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      />
+    <span ref={ref} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, width: '3rem', height: 2 }}>
+      <span data-caption-line style={{ display: 'block', width: '100%', height: '100%', backgroundColor: '#111318', transform: `scaleX(${isVisible ? 1 : 0})`, transformOrigin: 'left center', transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)' }} />
     </span>
   );
 }
@@ -53,37 +32,20 @@ function CountUp({ value }: { value: number }) {
   const [shown, setShown] = useState(0);
   const [inView, setInView] = useState(false);
   const countRef = useRef<HTMLSpanElement>(null);
-
   useEffect(() => {
     const element = countRef.current;
     if (!element) return;
-    if (!('IntersectionObserver' in window)) {
-      setInView(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-    }, { threshold: 0.35 });
+    if (!('IntersectionObserver' in window)) { setInView(true); return; }
+    const observer = new IntersectionObserver(([entry]) => { setInView(entry.isIntersecting); }, { threshold: 0.35 });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
   useEffect(() => {
     const target = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-    if (!inView) {
-      setShown(0);
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setShown(target);
-      return;
-    }
-
-    let frame = 0;
-    let start: number | undefined;
-    const duration = 1100;
-    setShown(0);
+    if (!inView) { setShown(0); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(target); return; }
+    let frame = 0; let start: number | undefined;
+    const duration = 1100; setShown(0);
     const animate = (now: number) => {
       if (start === undefined) start = now;
       const progress = Math.min(1, (now - start) / duration);
@@ -94,19 +56,19 @@ function CountUp({ value }: { value: number }) {
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
   }, [value, inView]);
-
   return <span ref={countRef} aria-label={String(value)}>{shown.toLocaleString('en-US')}</span>;
 }
 
 function ShowcaseBand({ item, pub, reverse }: { item: Showcase | undefined; pub: Pub; reverse: boolean }) {
   if (!item?.image_path || !item.message.trim()) return null;
-
   return (
     <RevealSection className="border-b border-gray-200 bg-white py-12 md:py-16">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 lg:grid-cols-2 lg:gap-14">
         <WaveCard index={reverse ? 1 : 0} className={`min-w-0 ${reverse ? 'lg:order-2' : 'lg:order-1'}`}>
           <figure>
-            <img src={pub(item.image_path)} alt={item.label?.trim() || item.sub_label?.trim() || ''} className="h-56 w-full rounded-2xl object-cover shadow-md sm:h-80" />
+            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-md">
+              <Image src={pub(item.image_path)} alt={item.label?.trim() || item.sub_label?.trim() || ''} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+            </div>
             <figcaption className="mt-3">
               <span className="mb-2 inline-flex rounded-full border border-gray-200 bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-600">Ad</span>
               {item.label?.trim() && <TextReveal className="font-serif text-2xl font-semibold leading-tight text-gray-950 sm:text-3xl">{item.label.trim()}</TextReveal>}
@@ -122,7 +84,6 @@ function ShowcaseBand({ item, pub, reverse }: { item: Showcase | undefined; pub:
   );
 }
 
-// Cycles through n items. `prev` lets the events panel slide the old one out as the new one comes in.
 function useCycle(n: number, ms: number) {
   const [st, setSt] = useState({ cur: 0, prev: -1 });
   useEffect(() => {
@@ -136,80 +97,91 @@ function useCycle(n: number, ms: number) {
 function Hero({ slides, pub }: { slides: Slide[]; pub: Pub }) {
   const n = slides.length;
   const [st, setSt] = useCycle(n, 6000);
-  const [zoomReady, setZoomReady] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setZoomReady(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
   if (!n) return (
-    <section className="bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-teal-800 via-slate-900 to-slate-950 py-24 text-white">
-      <div className="mx-auto max-w-7xl px-6">
-        <p className="font-brand text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Society of Radiography of Uganda</p>
-        <h1 className="mt-4 max-w-3xl font-serif text-4xl font-semibold text-white sm:text-6xl"><TextReveal>Advancing imaging care. Together.</TextReveal></h1>
+    <section className="relative isolate overflow-hidden bg-[#090a0d] py-16 text-white sm:py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <p className="font-brand text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Society of Radiography of Uganda</p>
+            <h1 className="mt-4 max-w-2xl font-serif text-4xl font-semibold text-white sm:text-5xl lg:text-6xl"><TextReveal>Advancing imaging care. Together.</TextReveal></h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-gray-300 sm:text-lg sm:leading-8">Professional development, standards and a strong voice for radiographers across Uganda.</p>
+            <Link href="/join" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-gray-950 shadow-lg transition hover:bg-gray-100">Become a member<span aria-hidden="true">→</span></Link>
+          </div>
+          <div aria-hidden="true" className="flex min-h-56 w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+            <span className="font-brand text-sm font-semibold uppercase tracking-[0.18em] text-gray-400">SRU · Uganda</span>
+          </div>
+        </div>
       </div>
     </section>
   );
+
   return (
-    <section aria-label="Featured information" className="hero-entrance relative isolate min-h-[520px] overflow-hidden bg-slate-950 text-white">
-      {slides.map((s, k) => (
-        <div key={s.id} aria-hidden={k !== st.cur} className={`transition-opacity duration-700 ${k === st.cur ? 'relative opacity-100' : 'pointer-events-none absolute inset-0 opacity-0'}`}>
-          {s.image_path && <img src={pub(s.image_path)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-xl" />}
-          <div className="absolute inset-0 bg-slate-950/45" />
-          <div className="relative mx-auto flex w-full max-w-7xl items-center px-5 py-14 sm:px-8 sm:py-16">
-            <div className="grid w-full items-center gap-8 rounded-[1.5rem] border border-white bg-white p-5 text-gray-950 shadow-xl sm:gap-10 sm:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-12">
-              <div className="animate-rise-in max-w-2xl py-3">
-                <p className="font-brand text-xs font-semibold uppercase tracking-[0.18em] text-gray-600 sm:hidden">Society of Radiography of Uganda</p>
-                <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight text-gray-950 sm:text-5xl lg:text-6xl"><TextReveal>{s.headline}</TextReveal></h1>
-                {s.body && <p className="mt-5 max-w-xl text-base leading-7 text-gray-700 sm:text-lg sm:leading-8">{s.body}</p>}
-                {s.button_label && <Link href={s.button_href || '/'} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-gray-950 px-5 py-3 font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-black">{s.button_label}<span aria-hidden="true">→</span></Link>}
-              </div>
-              <div className="relative flex min-w-0 items-center justify-center">
-                {s.image_path ? (
-                  <div className="relative inline-flex max-w-full items-center justify-center overflow-hidden rounded-xl">
-                    <img src={pub(s.image_path)} alt="" className={`h-auto w-auto max-h-[min(460px,55vh)] max-w-full rounded-xl border border-gray-200 object-contain shadow-2xl transition-transform duration-[6000ms] ease-out ${zoomReady && k === st.cur ? 'scale-100' : 'scale-[1.055]'}`} />
+    <section aria-label="Featured information" className="hero-entrance relative isolate overflow-hidden bg-[#090a0d] text-white">
+      {slides.map((s, k) => {
+        const on = k === st.cur;
+        return (
+          <div key={s.id} aria-hidden={!on} inert={!on} className={`${on ? 'relative' : 'pointer-events-none absolute inset-0 opacity-0'} transition-opacity duration-700`}>
+            <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:py-20">
+              <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+                <div className="order-2 min-w-0 lg:order-1">
+                  {s.image_path ? (
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-2xl sm:aspect-[4/3]">
+                      <Image src={pub(s.image_path)} alt="" fill priority={k === 0} sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+                    </div>
+                  ) : (
+                    <div aria-hidden="true" className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 sm:aspect-[4/3]">
+                      <span className="font-brand text-sm font-semibold uppercase tracking-[0.18em] text-gray-400">SRU · Uganda</span>
+                    </div>
+                  )}
+                </div>
+                <div className="order-1 min-w-0 lg:order-2">
+                  <p className="font-brand text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">Society of Radiography of Uganda</p>
+                  <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight text-white sm:text-4xl lg:text-5xl"><TextReveal>{s.headline}</TextReveal></h1>
+                  {s.body && <p className="mt-5 max-w-xl text-base leading-7 text-gray-300 sm:text-lg sm:leading-8">{s.body}</p>}
+                  <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    {s.button_label && <Link href={s.button_href || '/'} className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-gray-950 shadow-lg transition hover:bg-gray-100">{s.button_label}<span aria-hidden="true">→</span></Link>}
+                    <Link href="/events" className="text-sm font-medium text-gray-300 underline-offset-4 hover:text-white hover:underline">See all events →</Link>
                   </div>
-                ) : (
-                  <div aria-hidden="true" className="flex min-h-56 w-full items-center justify-center rounded-2xl border border-gray-200 bg-gray-50">
-                    <span className="font-brand text-sm font-semibold uppercase tracking-[0.18em] text-gray-500">SRU · Uganda</span>
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       {n > 1 && (
-        <div className="absolute bottom-5 left-0 right-0 z-10">
-          <div className="mx-auto flex max-w-7xl gap-2 px-6 sm:px-8">
-            {slides.map((s, k) => <button key={s.id} aria-label={`Go to slide ${k + 1}`} aria-current={k === st.cur} onClick={() => setSt({ cur: k, prev: st.cur })} className={`h-1.5 rounded-full transition-all ${k === st.cur ? 'w-10 bg-white' : 'w-5 bg-white/45 hover:bg-white/75'}`} />)}
-          </div>
+        <div className="relative mx-auto flex max-w-7xl gap-2 px-5 pb-8 sm:px-8">
+          {slides.map((s, k) => (
+            <button key={s.id} aria-label={`Go to slide ${k + 1}`} aria-current={k === st.cur} onClick={() => setSt({ cur: k, prev: st.cur })} className={`h-1.5 rounded-full transition-all ${k === st.cur ? 'w-10 bg-white' : 'w-5 bg-white/35 hover:bg-white/70'}`} />
+          ))}
         </div>
       )}
     </section>
   );
 }
 
-// Latest articles, newest first, fading from one to the next.
 function ArticleFade({ arts, profiles, pub }: { arts: Art[]; profiles: Record<string, Prof>; pub: Pub }) {
-  const [st] = useCycle(arts.length, 6500);
+  const [st] = useCycle(arts.length, 7000);
   if (!arts.length) return <p className="text-gray-600">No articles yet.</p>;
   return (
     <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
       {arts.map((a, k) => {
         const p = a.author_id ? profiles[a.author_id] : null;
         const name = p?.full_name ?? 'SRU Secretariat';
+        const on = k === st.cur;
         return (
-          <article key={a.id} aria-hidden={k !== st.cur} inert={k !== st.cur} className={`bg-white p-4 transition-opacity duration-700 sm:p-5 ${k === st.cur ? 'relative opacity-100' : 'pointer-events-none absolute inset-0 opacity-0'}`}>
+          <article key={a.id} aria-hidden={!on} inert={!on} className={`bg-white p-4 transition-opacity duration-700 sm:p-5 ${on ? 'relative opacity-100' : 'pointer-events-none absolute inset-0 opacity-0'}`}>
             <div className="flex items-center gap-2.5">
-              {a.author_id
-                ? <Link href={`/profile?id=${a.author_id}`} aria-label={`View ${name}'s profile`}><Avatar name={name} src={p?.avatar_path ? pub(p.avatar_path) : ''} size="h-9 w-9" /></Link>
-                : <Avatar name={name} src="" size="h-9 w-9" />}
+              {a.author_id ? <Link href={`/profile?id=${a.author_id}`} aria-label={`View ${name}'s profile`}><Avatar name={name} src={p?.avatar_path ? pub(p.avatar_path) : ''} size="h-9 w-9" /></Link> : <Avatar name={name} src="" size="h-9 w-9" />}
               <div>
                 {a.author_id ? <Link href={`/profile?id=${a.author_id}`} className="text-sm font-medium leading-tight hover:underline">{name}</Link> : <div className="text-sm font-medium leading-tight">{name}</div>}
                 <div className="text-xs text-gray-500">{fmt(a.created_at)}</div>
               </div>
             </div>
-            {a.image_path && <img src={pub(a.image_path)} alt="" className="mt-3 max-h-40 w-full rounded-lg object-cover sm:max-h-48" />}
+            {a.image_path && (
+              <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-lg">
+                <Image src={pub(a.image_path)} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              </div>
+            )}
             <h3 className="mt-3 font-serif text-lg font-semibold leading-snug sm:text-xl"><Link href={`/article?id=${a.id}`} className="hover:underline">{a.title}</Link></h3>
             <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-gray-700">{a.body}</p>
             <Link href={`/article?id=${a.id}`} className="mt-2 inline-block text-sm font-medium text-teal-800 underline">Read the article</Link>
@@ -220,10 +192,8 @@ function ArticleFade({ arts, profiles, pub }: { arts: Art[]; profiles: Record<st
   );
 }
 
-// Events: the current one slides up and out while the next one rises into place.
-// Upcoming events show their fee and a Register Now button; past events show neither.
 function EventRise({ evs, today, pub }: { evs: Ev[]; today: string; pub: Pub }) {
-  const [st] = useCycle(evs.length, 5200);
+  const [st] = useCycle(evs.length, 6000);
   if (!evs.length) return <p className="text-gray-600">No events yet.</p>;
   return (
     <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -231,12 +201,14 @@ function EventRise({ evs, today, pub }: { evs: Ev[]; today: string; pub: Pub }) 
         const on = k === st.cur, out = k === st.prev;
         const up = isUpcoming(e, today), url = safeUrl(e.register_url);
         return (
-          <article key={e.id}
-            aria-hidden={!on}
-            inert={!on}
+          <article key={e.id} aria-hidden={!on} inert={!on}
             style={{ transform: on ? 'translateY(0)' : out ? 'translateY(-100%)' : 'translateY(100%)', transition: on || out ? 'transform 0.8s ease' : 'none' }}
             className={`bg-white p-4 sm:p-5 ${on ? 'relative' : 'pointer-events-none absolute inset-0'}`}>
-            {e.image_path && <img src={pub(e.image_path)} alt="" className="max-h-36 w-full rounded-lg object-cover sm:max-h-40" />}
+            {e.image_path && (
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg">
+                <Image src={pub(e.image_path)} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+              </div>
+            )}
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-gray-500">{today && <StatusBadge upcoming={up} />}<span>{e.venue_date}</span></div>
             <h3 className="mt-1 font-serif text-lg font-semibold leading-snug sm:text-xl"><Link href={`/event?id=${e.id}`} className="hover:underline">{e.title}</Link></h3>
             {e.description && <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-gray-700">{e.description}</p>}
@@ -254,8 +226,6 @@ function EventRise({ evs, today, pub }: { evs: Ev[]; today: string; pub: Pub }) 
   );
 }
 
-// Committee members one at a time. A committee with fromRight slides in from the right and out to the left;
-// the other one slides in from the left and out to the right.
 function CommitteeSlides({ rows, fromRight, ms, pub }: { rows: Com[]; fromRight: boolean; ms: number; pub: Pub }) {
   const [st, setSt] = useCycle(rows.length, ms);
   const wait = fromRight ? 'translateX(100%)' : 'translateX(-100%)';
@@ -267,12 +237,14 @@ function CommitteeSlides({ rows, fromRight, ms, pub }: { rows: Com[]; fromRight:
         {rows.map((c, i) => {
           const on = i === st.cur, out = i === st.prev;
           return (
-            <article key={i}
-              style={{ transform: on ? 'translateX(0)' : out ? exit : wait, transition: on || out ? 'transform 0.8s ease' : 'none' }}
-              className="absolute inset-0 flex flex-col bg-white md:flex-row">
-              {c.photo_path
-                ? <div className="flex h-[220px] w-full shrink-0 items-center justify-center overflow-hidden bg-gray-50 md:h-full md:w-[42%]"><img src={pub(c.photo_path)} alt={c.full_name} className="h-full w-full object-contain" /></div>
-                : <div className="flex h-[220px] w-full shrink-0 items-center justify-center bg-gradient-to-br from-teal-900 to-slate-900 font-serif text-6xl text-white md:h-full md:w-[42%]">{ini(c.full_name)}</div>}
+            <article key={i} style={{ transform: on ? 'translateX(0)' : out ? exit : wait, transition: on || out ? 'transform 0.8s ease' : 'none' }} className="absolute inset-0 flex flex-col bg-white md:flex-row">
+              {c.photo_path ? (
+                <div className="relative h-[220px] w-full shrink-0 overflow-hidden bg-gray-50 md:h-full md:w-[42%]">
+                  <Image src={pub(c.photo_path)} alt={c.full_name} fill sizes="(min-width: 768px) 42vw, 100vw" className="object-cover" />
+                </div>
+              ) : (
+                <div className="flex h-[220px] w-full shrink-0 items-center justify-center bg-gradient-to-br from-teal-900 to-slate-900 font-serif text-6xl text-white md:h-full md:w-[42%]">{ini(c.full_name)}</div>
+              )}
               <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center overflow-y-auto p-5 sm:p-6 md:p-7">
                 <h4 className="mt-2 font-serif text-xl font-semibold leading-tight sm:text-2xl">{c.full_name}</h4>
                 <p className="mt-1 text-sm font-medium text-gray-700">{c.role}</p>
@@ -300,14 +272,7 @@ export default function Home() {
   const [evs, setEvs] = useState<Ev[]>([]);
   const [today, setToday] = useState('');
   const [com, setCom] = useState<Com[]>([]);
-  const [stats, setStats] = useState<{
-    total: number;
-    active: number;
-    joined_this_year: number;
-    imaging_technologists: number;
-    sonographers: number;
-    radiographers: number;
-  } | null>(null);
+  const [stats, setStats] = useState<{ total: number; active: number; joined_this_year: number; imaging_technologists: number; sonographers: number; radiographers: number } | null>(null);
   const [cfg, setCfg] = useState<Record<string, string>>({});
   const [profiles, setProfiles] = useState<Record<string, Prof>>({});
 
@@ -323,18 +288,6 @@ export default function Home() {
         sb.from('homepage_showcases').select('slot,label,sub_label,message,image_path').order('slot'),
       ]);
       setSlides(h.data ?? []); setArts(a.data ?? []); setEvs(e.data ?? []); setToday(localToday()); setCom(c.data ?? []);
-      if (showcaseResult.error) {
-        const migrationMissing = showcaseResult.error.code === '42P01' || showcaseResult.error.code === 'PGRST205';
-        const subLabelMissing = showcaseResult.error.code === '42703' || showcaseResult.error.code === 'PGRST204';
-        console.error(
-          migrationMissing
-            ? 'Homepage showcases are unavailable. Run supabase/patch-11-homepage-showcases.sql in the Supabase SQL Editor.'
-            : subLabelMissing
-              ? 'Homepage showcase sub-labels are unavailable. Run supabase/patch-12-showcase-ad-labels.sql in the Supabase SQL Editor.'
-              : 'Homepage showcases could not be loaded:',
-          showcaseResult.error,
-        );
-      }
       setShowcases((showcaseResult.data ?? []) as Showcase[]);
       setStats(s.data ?? null); setCfg(Object.fromEntries((k.data ?? []).map((r: { key: string; value: string }) => [r.key, r.value])));
       const ids = Array.from(new Set((a.data ?? []).map((x: Art) => x.author_id).filter(Boolean))) as string[];
@@ -345,8 +298,7 @@ export default function Home() {
     })();
   }, [sb]);
 
-  const terms = Array.from(new Set(com.map(c => c.term_id))); // already ordered: current term first
-  // Upcoming events first (soonest first), then past events (most recent first).
+  const terms = Array.from(new Set(com.map(c => c.term_id)));
   const orderedEvs = (() => {
     const up = evs.filter(e => isUpcoming(e, today)).sort((a, b) => (a.starts_on ?? '9999').localeCompare(b.starts_on ?? '9999'));
     const past = evs.filter(e => !isUpcoming(e, today)).sort((a, b) => (b.ends_on ?? b.starts_on ?? '').localeCompare(a.ends_on ?? a.starts_on ?? ''));
@@ -367,11 +319,7 @@ export default function Home() {
             <Link href="/join" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-teal-900">Explore membership <span aria-hidden="true">→</span></Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              ['01', cfg.purpose_card_1_title || 'Professional community', cfg.purpose_card_1_body || 'Connect with radiographers and contribute to the profession.'],
-              ['02', cfg.purpose_card_2_title || 'Continuing development', cfg.purpose_card_2_body || 'Record verified CPD and follow your annual progress.'],
-              ['03', cfg.purpose_card_3_title || 'Career recognition', cfg.purpose_card_3_body || 'Build a trusted record of education and work experience.'],
-            ].map(([number, title, body]) => (
+            {[['01', cfg.purpose_card_1_title || 'Professional community', cfg.purpose_card_1_body || 'Connect with radiographers and contribute to the profession.'], ['02', cfg.purpose_card_2_title || 'Continuing development', cfg.purpose_card_2_body || 'Record verified CPD and follow your annual progress.'], ['03', cfg.purpose_card_3_title || 'Career recognition', cfg.purpose_card_3_body || 'Build a trusted record of education and work experience.']].map(([number, title, body]) => (
               <WaveCard key={number} index={Number(number)} className="gradient-card purpose-card surface-lift rounded-2xl border border-gray-200 bg-gray-50 p-5">
                 <article>
                   <span className="gradient-accent-text font-brand text-xs font-bold tracking-widest">{number}</span>
@@ -393,14 +341,7 @@ export default function Home() {
             <Link href="/join" className="text-sm font-semibold text-teal-800 hover:underline">Become a member →</Link>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 xl:grid-cols-6 xl:gap-6">
-            {[
-              ['Registered members', stats?.total],
-              ['Active this year', stats?.active],
-              ['Joined this year', stats?.joined_this_year],
-              ['Imaging Technologists', stats?.imaging_technologists],
-              ['Sonographers', stats?.sonographers],
-              ['Radiographers', stats?.radiographers],
-            ].map(([label, value], index) => (
+            {[['Registered members', stats?.total], ['Active this year', stats?.active], ['Joined this year', stats?.joined_this_year], ['Imaging Technologists', stats?.imaging_technologists], ['Sonographers', stats?.sonographers], ['Radiographers', stats?.radiographers]].map(([label, value], index) => (
               <WaveCard key={String(label)} index={index} className="member-stat-card surface-lift aspect-square min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
                   <div className="font-serif text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl"><CountUp value={Number(value ?? 0)} /></div>
@@ -441,15 +382,13 @@ export default function Home() {
                     <h3 className="font-serif text-lg font-semibold">{label}</h3>
                     <span className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600">{rows.length} {rows.length === 1 ? 'member' : 'members'}</span>
                   </div>
-                  <CommitteeSlides rows={rows} fromRight={f.is_current} ms={f.is_current ? 4500 : 5200} pub={pub} />
+                  <CommitteeSlides rows={rows} fromRight={f.is_current} ms={f.is_current ? 6000 : 5200} pub={pub} />
                 </WaveCard>
               );
             })}
           </div>
           <div className="mt-6">
-            <Link href="/committee" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-sm transition hover:border-gray-900 hover:bg-gray-900 hover:text-white">
-              See committee details <span aria-hidden="true">→</span>
-            </Link>
+            <Link href="/committee" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-sm transition hover:border-gray-900 hover:bg-gray-900 hover:text-white">See committee details <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </RevealSection>
