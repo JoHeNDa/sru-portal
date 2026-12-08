@@ -6,6 +6,7 @@ import ProfileSection from '@/components/member/ProfileSection';
 import CpdSection from '@/components/member/CpdSection';
 import CareerSection from '@/components/member/CareerSection';
 import ArticlesSection from '@/components/member/ArticlesSection';
+import AddressSection from '@/components/member/AddressSection';
 import WaveCard from '@/components/WaveCard';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
@@ -14,7 +15,14 @@ type Type = { code: string; renewal_fee: number; late_fine: number; cpd_min: num
 
 const money = (n: number) => 'UGX ' + Number(n).toLocaleString('en-US');
 const btn = 'button-primary px-4 py-2 disabled:opacity-50';
-const memberPanels = [['profile', 'Profile'], ['cpd', 'CPD'], ['career', 'Career'], ['articles', 'Articles']] as const;
+const memberPanels = [
+  ['profile', 'Profile'],
+  ['address', 'Address'],
+  ['cpd', 'CPD'],
+  ['career', 'Career'],
+  ['articles', 'Articles'],
+] as const;
+type Panel = typeof memberPanels[number][0];
 
 export default function MemberPage() {
   const sb = useMemo(() => browser(), []);
@@ -24,7 +32,7 @@ export default function MemberPage() {
   const [m, setM] = useState<Member | null>(null);
   const [t, setT] = useState<Type | null>(null);
   const [payMsg, setPayMsg] = useState('');
-  const [panel, setPanel] = useState<'profile' | 'cpd' | 'career' | 'articles'>('profile');
+  const [panel, setPanel] = useState<Panel>('profile');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const load = useCallback(async () => {
@@ -116,6 +124,7 @@ export default function MemberPage() {
           </nav>
           <div id="member-panel" role="tabpanel" aria-labelledby={`member-tab-${panel}`} className="min-w-0 p-3 sm:p-4">
             {panel === 'profile' && <ProfileSection sb={sb} memberId={m!.id} />}
+            {panel === 'address' && <AddressSection sb={sb} memberId={m!.id} />}
             {panel === 'cpd' && <CpdSection sb={sb} memberId={m!.id} min={t?.cpd_min ?? 0} />}
             {panel === 'career' && <CareerSection sb={sb} memberId={m!.id} />}
             {panel === 'articles' && <ArticlesSection sb={sb} memberId={m!.id} />}
