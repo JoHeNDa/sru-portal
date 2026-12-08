@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SB, input, btn, alt, editBtn, dangerBtn } from './shared';
@@ -11,7 +11,6 @@ import { useConfirm } from '@/lib/use-confirm';
 type Art = { id: number; title: string; body: string; image_path: string | null; status: string; decline_reason: string | null };
 const LABEL: Record<string, [string, string]> = { approved: ['Published', 'text-green-700'], pending: ['Awaiting approval', 'text-amber-700'], declined: ['Declined', 'text-red-700'] };
 
-// Members write articles here. An article is shown publicly only after an admin approves it.
 export default function ArticlesSection({ sb, memberId }: { sb: SB; memberId: string }) {
   const { confirm, modalState, handleConfirm, handleCancel } = useConfirm();
   const [rows, setRows] = useState<Art[]>([]);
@@ -40,12 +39,7 @@ export default function ArticlesSection({ sb, memberId }: { sb: SB; memberId: st
     setMsg('');
     if (!f.title.trim() || !f.body.trim()) return setMsg('Enter a title and the article text.');
     if (editing?.status === 'approved') {
-      const ok = await confirm({
-        title: 'Resubmit for approval?',
-        message: 'Saving sends this article for approval again, and it is hidden from visitors until it is approved. Continue?',
-        confirmLabel: 'Resubmit',
-        tone: 'neutral',
-      });
+      const ok = await confirm({ title: 'Resubmit for approval?', message: 'Saving sends this article for approval again, and it is hidden from visitors until it is approved. Continue?', confirmLabel: 'Resubmit', tone: 'neutral' });
       if (!ok) return;
     }
     setBusy(true);
@@ -69,12 +63,7 @@ export default function ArticlesSection({ sb, memberId }: { sb: SB; memberId: st
   }
 
   async function del(a: Art) {
-    const ok = await confirm({
-      title: 'Delete article?',
-      message: 'This article will be permanently deleted. This cannot be undone.',
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Delete article?', message: 'This article will be permanently deleted. This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' });
     if (!ok) return;
     const { error } = await sb.from('articles').delete().eq('id', a.id);
     if (error) return setMsg('Could not delete: ' + error.message);
@@ -86,16 +75,18 @@ export default function ArticlesSection({ sb, memberId }: { sb: SB; memberId: st
       <h2 className="text-xl font-semibold">My articles</h2>
       <p className="mt-1 text-gray-600">Articles appear on the site only after an admin approves them. Your name and photo are shown as the author.</p>
 
-      <WaveCard className="mt-4 space-y-2 rounded border border-gray-200 p-4">
+      <WaveCard className="surface mt-4 space-y-3 p-4">
         <h3 className="font-medium">{editId ? 'Edit article' : 'Write an article'}</h3>
         <input className={input + ' w-full'} placeholder="Title" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
         <textarea className={input + ' w-full'} rows={8} placeholder="Your article" value={f.body} onChange={e => setF({ ...f, body: e.target.value })} />
         <PhotoField sb={sb} current={editing?.image_path ?? null} file={photo} setFile={setPhoto} remove={remove} setRemove={setRemove} resetKey={rk} />
-        <div className="flex gap-2">
-          <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Submit for approval'}</button>
-          {editId && <button className={alt} onClick={reset}>Cancel</button>}
+        <div className="flex items-center justify-between gap-2">
+          {msg ? <p className={"text-sm " + (msg.startsWith('Could not') ? 'text-red-700' : 'text-gray-700')}>{msg}</p> : <span />}
+          <div className="flex gap-2">
+            {editId && <button className={alt} onClick={reset}>Cancel</button>}
+            <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Submit for approval'}</button>
+          </div>
         </div>
-        {msg && <p className="text-sm text-gray-700">{msg}</p>}
       </WaveCard>
 
       <ul className="mt-4 divide-y divide-gray-200">
@@ -104,30 +95,20 @@ export default function ArticlesSection({ sb, memberId }: { sb: SB; memberId: st
           return (
             <li key={a.id}>
               <WaveCard index={index} className="py-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-48 flex-1"><b>{a.title}</b> <span className={'text-sm ' + cls}>{label}</span></div>
-                {a.status === 'approved' && <Link className={alt} href={`/article?id=${a.id}`}>View</Link>}
-                <button className={editBtn} onClick={() => edit(a)}>Edit</button>
-                <button className={dangerBtn} onClick={() => del(a)}>Delete</button>
-              </div>
-              {a.decline_reason && <div className="text-sm text-gray-600">Reason: {a.decline_reason}</div>}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-48 flex-1"><b>{a.title}</b> <span className={'text-sm ' + cls}>{label}</span></div>
+                  {a.status === 'approved' && <Link className={alt} href={`/article?id=${a.id}`}>View</Link>}
+                  <button className={editBtn} onClick={() => edit(a)}>Edit</button>
+                  <button className={dangerBtn} onClick={() => del(a)}>Delete</button>
+                </div>
+                {a.decline_reason && <div className="text-sm text-gray-600">Reason: {a.decline_reason}</div>}
               </WaveCard>
             </li>
           );
         })}
         {rows.length === 0 && <li className="py-3 text-sm text-gray-500">You have not written any articles yet.</li>}
       </ul>
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={false}
-      />
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={false} />
     </section>
   );
 }

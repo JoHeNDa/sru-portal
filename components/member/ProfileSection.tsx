@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { SB, input, btn } from './shared';
 import PhotoField from '@/components/content/PhotoField';
@@ -6,7 +6,6 @@ import { uploadPublic, removePublic } from '@/components/content/shared';
 import { playUiSound } from '@/lib/ui-sound';
 import WaveCard from '@/components/WaveCard';
 
-// The member's own details. They appear on the CV and on articles the member writes.
 export default function ProfileSection({ sb, memberId }: { sb: SB; memberId: string }) {
   const [f, setF] = useState({ full_name: '', phone: '', workplace: '', bio: '' });
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -49,7 +48,7 @@ export default function ProfileSection({ sb, memberId }: { sb: SB; memberId: str
   return (
     <section>
       <h2 className="text-xl font-semibold">My details</h2>
-      <WaveCard className="mt-3 space-y-2 rounded border border-gray-200 p-4">
+      <WaveCard className="surface mt-3 space-y-3 p-4">
         <input className={input + ' w-full'} placeholder="Full name" value={f.full_name} onChange={e => setF({ ...f, full_name: e.target.value })} />
         <div className="flex flex-wrap gap-2">
           <input className={input + ' flex-1'} placeholder="Phone" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} />
@@ -57,8 +56,10 @@ export default function ProfileSection({ sb, memberId }: { sb: SB; memberId: str
         </div>
         <textarea className={input + ' w-full'} rows={3} placeholder="A short bio" value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} />
         <PhotoField sb={sb} current={avatar} file={file} setFile={setFile} remove={remove} setRemove={setRemove} resetKey={rk} round />
-        <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : 'Save details'}</button>
-        {msg && <p className="text-sm text-gray-700">{msg}</p>}
+        <div className="flex items-center justify-between gap-2">
+          {msg ? <p className={"text-sm " + (msg.startsWith('Could not') ? 'text-red-700' : 'text-gray-700')}>{msg}</p> : <span />}
+          <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : 'Save details'}</button>
+        </div>
       </WaveCard>
     </section>
   );

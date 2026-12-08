@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { browser } from '@/lib/browser';
@@ -15,23 +15,17 @@ type AdminMember = { id: string; full_name: string; email: string; member_type: 
 type CpdRow = { id: string; member_id: string; member_name: string; member_type: string; title: string; points: number; year: number; proof_path: string | null; status: string; rejection_reason: string | null; added_by_staff: boolean };
 type CareerRow = { id: string; member_id: string; kind: string; organisation: string; title: string; from_year: number; to_year: number | null; proof_path: string; status: string; rejection_reason: string | null; members: { full_name: string }[] | null };
 const ROLE: Record<Role, string> = { chief_admin: 'Chief admin', admin: 'Admin', cpd_coordinator: 'CPD coordinator' };
-const TAB_ICONS: Record<string, IconName> = {
-  cpd: 'article',
-  career: 'users',
-  members: 'users',
-  roles: 'shield',
-  types: 'settings',
-};
+const TAB_ICONS: Record<string, IconName> = { cpd: 'article', career: 'users', members: 'users', roles: 'shield', types: 'settings' };
 const tag = (s: string) => (s === 'verified' ? 'text-green-700' : s === 'rejected' ? 'text-red-700' : 'text-amber-700');
 const money = (amount: number) => 'UGX ' + Number(amount).toLocaleString('en-US');
-const input = 'rounded border border-gray-300 p-2';
+const input = 'rounded-md border border-gray-300 px-3 py-2 text-sm';
 const btn = 'button-primary px-3 py-1.5 disabled:opacity-50';
-const alt = 'button-neutral px-3 py-1.5';
-const editBtn = 'button-edit px-3 py-1.5';
-const successBtn = 'button-success px-3 py-1.5';
-const dangerBtn = 'button-danger px-3 py-1.5';
-const th = 'p-2 text-left font-medium text-gray-600';
-const td = 'p-2 align-top';
+const alt = 'button-neutral px-3 py-1.5 text-sm';
+const editBtn = 'button-edit px-3 py-1.5 text-sm';
+const successBtn = 'button-success px-3 py-1.5 text-sm';
+const dangerBtn = 'button-danger px-3 py-1.5 text-sm';
+const th = 'px-2.5 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500';
+const td = 'px-2.5 py-2 align-top text-sm';
 
 async function openProof(sb: SB, path: string | null) {
   if (!path) return;
@@ -50,7 +44,6 @@ async function removeProof(sb: SB, path: string | null) {
 }
 async function me(sb: SB) { return (await sb.auth.getUser()).data.user?.email ?? 'staff'; }
 
-// The page hides what a person may not use, but the real protection is the database rules (RLS).
 export default function Admin() {
   const sb = useMemo(() => browser(), []);
   const [role, setRole] = useState<Role | null | undefined>(undefined);
@@ -66,7 +59,7 @@ export default function Admin() {
     })();
   }, [sb]);
 
-  if (role === undefined) return <main className="p-8">Loading...</main>;
+  if (role === undefined) return <main className="p-8 text-gray-600">Loading workspace…</main>;
   if (!signed) return <main className="p-8">Please <Link className="underline" href="/join">sign in</Link> with your staff Google account.</main>;
   if (!role) return <main className="p-8">This account does not have staff access.</main>;
 
@@ -94,24 +87,18 @@ export default function Admin() {
           )}
         </header>
         <div className="grid items-start gap-3 lg:grid-cols-[190px_minmax(0,1fr)]">
-          <aside className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm lg:sticky lg:top-16">
+          <aside className="surface p-2 lg:sticky lg:top-16">
             <p className="flex items-center gap-2 px-2 pb-1.5 pt-1 font-brand text-xs font-semibold uppercase tracking-[0.12em] text-gray-500"><Icon name="settings" className="h-3.5 w-3.5" /> Workspace</p>
             <nav aria-label="Administration sections" className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-1">
               {tabs.map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-current={cur === key ? 'page' : undefined}
-                  onClick={() => setTab(key)}
-                  className={'rounded-md px-2.5 py-2 text-left font-medium transition ' + (cur === key ? 'bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-800/10' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900')}
-                >
+                <button key={key} type="button" aria-current={cur === key ? 'page' : undefined} onClick={() => setTab(key)} className="rounded-md px-2.5 py-2 text-left font-medium transition text-gray-600 hover:bg-gray-50 hover:text-gray-900 aria-[current=page]:bg-teal-50 aria-[current=page]:text-teal-900 aria-[current=page]:ring-1 aria-[current=page]:ring-inset aria-[current=page]:ring-teal-800/10">
                   <span className="flex items-center gap-2"><Icon name={TAB_ICONS[key] ?? 'article'} className="h-3.5 w-3.5 shrink-0" />{label}</span>
                 </button>
               ))}
             </nav>
           </aside>
-          <section className="min-w-0 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div className="border-b border-gray-200 px-3 py-2.5 sm:px-4">
+          <section className="surface min-w-0 overflow-x-auto">
+            <div className="border-b border-gray-200 px-4 py-3">
               <h2 className="font-serif font-semibold">{currentLabel}</h2>
               <p className="mt-0.5 text-gray-600">Manage records securely with role-based access.</p>
             </div>
@@ -146,10 +133,7 @@ function CpdTab({ sb }: { sb: SB }) {
 
   const load = useCallback(async () => {
     const [q, d] = await Promise.all([sb.rpc('cpd_queue'), sb.rpc('member_directory')]);
-    if (q.error) {
-      console.error('cpd_queue failed:', q.error);
-      setMsg(`Could not load CPD records: ${q.error.message}`);
-    }
+    if (q.error) { console.error('cpd_queue failed:', q.error); setMsg(`Could not load CPD records: ${q.error.message}`); }
     if (d.error) console.error('member_directory failed:', d.error);
     setRows((q.data ?? []) as CpdRow[]); setDir(d.data ?? []);
   }, [sb]);
@@ -157,25 +141,10 @@ function CpdTab({ sb }: { sb: SB }) {
 
   function edit(row: CpdRow) {
     setEditId(row.id);
-    setEditForm({
-      title: row.title,
-      points: String(row.points),
-      year: String(row.year),
-      status: row.status,
-      rejection_reason: row.rejection_reason ?? '',
-    });
-    setProofFile(null);
-    setRemoveProofFile(false);
-    setProofFileKey(key => key + 1);
-    setMsg('');
+    setEditForm({ title: row.title, points: String(row.points), year: String(row.year), status: row.status, rejection_reason: row.rejection_reason ?? '' });
+    setProofFile(null); setRemoveProofFile(false); setProofFileKey(key => key + 1); setMsg('');
   }
-
-  function cancelEdit() {
-    setEditId(null);
-    setProofFile(null);
-    setRemoveProofFile(false);
-    setProofFileKey(key => key + 1);
-  }
+  function cancelEdit() { setEditId(null); setProofFile(null); setRemoveProofFile(false); setProofFileKey(key => key + 1); }
 
   async function saveEdit() {
     if (!editId) return;
@@ -193,13 +162,9 @@ function CpdTab({ sb }: { sb: SB }) {
       if (upload.error) { setBusy(false); return setMsg(`The proof could not be uploaded: ${upload.error}`); }
       uploadedPath = upload.path;
     }
-
     const status = editForm.status;
     const result = await sb.from('cpd_entries').update({
-      title: editForm.title.trim(),
-      points,
-      year,
-      status,
+      title: editForm.title.trim(), points, year, status,
       rejection_reason: status === 'rejected' ? editForm.rejection_reason.trim() : null,
       reviewed_by: status === 'pending' ? null : await me(sb),
       ...(uploadedPath ? { proof_path: uploadedPath } : removeProofFile ? { proof_path: null } : {}),
@@ -211,26 +176,17 @@ function CpdTab({ sb }: { sb: SB }) {
     }
     playUiSound('success');
     const cleanupError = uploadedPath || removeProofFile ? await removeProof(sb, row.proof_path) : null;
-    setBusy(false);
-    cancelEdit();
+    setBusy(false); cancelEdit();
     setMsg(cleanupError ? `CPD record updated, but its previous proof could not be removed: ${cleanupError}` : 'CPD record updated.');
     await load();
   }
 
   async function deleteEntry(row: CpdRow) {
-    const ok = await confirm({
-      title: 'Delete CPD record?',
-      message: `Delete "${row.title}" for ${row.member_name}? This cannot be undone.`,
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Delete CPD record?', message: `Delete "${row.title}" for ${row.member_name}? This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' });
     if (!ok) return;
     setBusy(true);
     const { data, error } = await sb.from('cpd_entries').delete().eq('id', row.id).select('id').maybeSingle();
-    if (error || !data) {
-      setBusy(false);
-      return setMsg(`Could not delete the CPD record: ${error?.message ?? 'The record was not deleted.'}`);
-    }
+    if (error || !data) { setBusy(false); return setMsg(`Could not delete the CPD record: ${error?.message ?? 'The record was not deleted.'}`); }
     playUiSound('delete');
     const cleanupError = await removeProof(sb, row.proof_path);
     setBusy(false);
@@ -254,54 +210,42 @@ function CpdTab({ sb }: { sb: SB }) {
     if (!aw.title.trim()) return setAwMsg('Enter the activity name.');
     if (!points || points < 1) return setAwMsg('Enter the points, as a number above 0.');
     setBusy(true);
-    const { error } = await sb.from('cpd_entries').insert({
-      member_id: aw.member, title: aw.title.trim(), points,
-      status: 'verified', added_by_staff: true, reviewed_by: await me(sb),
-    });
+    const { error } = await sb.from('cpd_entries').insert({ member_id: aw.member, title: aw.title.trim(), points, status: 'verified', added_by_staff: true, reviewed_by: await me(sb) });
     setBusy(false);
-    if (error) {
-           console.error('Award failed:', error.message, error.code, error.details, error.hint);
-      return setAwMsg(`Could not add the points: ${error.message}`);
-    }
+    if (error) { console.error('Award failed:', error.message, error.code, error.details, error.hint); return setAwMsg(`Could not add the points: ${error.message}`); }
     playUiSound('success');
-    setAwMsg(`Added ${points} points.`);
-    setAw({ member: '', title: '', points: '' });
-    load();
+    setAwMsg(`Added ${points} points.`); setAw({ member: '', title: '', points: '' }); load();
   }
 
   return (
     <div>
       <p className="text-sm text-gray-600">Points count towards a member only once verified. Staff can correct or remove records; members cannot change verified or staff-awarded CPD. A reason is required to reject.</p>
       {msg && <p className={'mt-2 text-sm ' + (msg === 'CPD record updated.' || msg === 'CPD record deleted.' ? 'text-green-700' : 'text-red-700')}>{msg}</p>}
-      <table className="mt-3 w-full text-sm">
-        <thead><tr><th className={th}>Member</th><th className={th}>Activity</th><th className={th}>Pts</th><th className={th}>Proof</th><th className={th}>Status</th><th className={th}>Actions</th></tr></thead>
-        <tbody className="divide-y divide-gray-200">
-          {rows.map(r => (
-            <tr key={r.id}>
-              <td className={td}>{r.member_name}</td>
-              <td className={td}>{r.title} ({r.year}){r.added_by_staff && <div className="text-gray-500">Added by staff</div>}</td>
-              <td className={td}>{r.points}</td>
-              <td className={td}>{r.proof_path ? <button className="underline" onClick={() => openProof(sb, r.proof_path)}>View</button> : 'None'}</td>
-              <td className={td}><span className={tag(r.status)}>{r.status}</span>{r.rejection_reason && <div className="text-gray-500">{r.rejection_reason}</div>}</td>
-              <td className={td}>
-                <div className="flex flex-wrap gap-2">
-                {r.status === 'pending' && (
-                  <>
-                    <button className={successBtn} onClick={() => review(r.id, true)}>Verify</button>
-                    <input className={input + ' w-44'} placeholder="Reason for rejecting" value={why[r.id] ?? ''} onChange={e => setWhy({ ...why, [r.id]: e.target.value })} />
-                    <button className={dangerBtn} onClick={() => review(r.id, false)}>Reject</button>
-                  </>
-                )}
-                  <button className={editBtn} onClick={() => edit(r)}>Edit</button>
-                  <button className={dangerBtn} disabled={busy} onClick={() => deleteEntry(r)}>Delete</button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="surface mt-3 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-gray-200 bg-gray-50"><tr><th className={th}>Member</th><th className={th}>Activity</th><th className={th}>Pts</th><th className={th}>Proof</th><th className={th}>Status</th><th className={th}>Actions</th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td className={td}>{r.member_name}</td>
+                <td className={td}>{r.title} ({r.year}){r.added_by_staff && <div className="text-gray-500">Added by staff</div>}</td>
+                <td className={td}>{r.points}</td>
+                <td className={td}>{r.proof_path ? <button className="underline" onClick={() => openProof(sb, r.proof_path)}>View</button> : 'None'}</td>
+                <td className={td}><span className={tag(r.status)}>{r.status}</span>{r.rejection_reason && <div className="text-gray-500">{r.rejection_reason}</div>}</td>
+                <td className={td}>
+                  <div className="flex flex-wrap gap-2">
+                    {r.status === 'pending' && (<> <button className={successBtn} onClick={() => review(r.id, true)}>Verify</button> <input className={input + ' w-44'} placeholder="Reason for rejecting" value={why[r.id] ?? ''} onChange={e => setWhy({ ...why, [r.id]: e.target.value })} /> <button className={dangerBtn} onClick={() => review(r.id, false)}>Reject</button> </>)}
+                    <button className={editBtn} onClick={() => edit(r)}>Edit</button>
+                    <button className={dangerBtn} disabled={busy} onClick={() => deleteEntry(r)}>Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {editId && (
-        <div className="mt-6 space-y-3 rounded border border-gray-200 p-4">
+        <div className="surface mt-6 space-y-3 p-4">
           <h2 className="font-medium">Edit CPD record</h2>
           <p className="text-sm text-gray-600">Changes to a verified record take effect immediately. Members cannot edit verified or staff-awarded records.</p>
           <div className="flex flex-wrap gap-2">
@@ -327,7 +271,7 @@ function CpdTab({ sb }: { sb: SB }) {
           </div>
         </div>
       )}
-      <div className="mt-8 space-y-2 rounded border border-gray-200 p-4">
+      <div className="surface mt-8 space-y-2 p-4">
         <h2 className="font-medium">Award points directly</h2>
         <div className="flex flex-wrap gap-2">
           <select className={input} value={aw.member} onChange={e => setAw({ ...aw, member: e.target.value })}>
@@ -341,19 +285,8 @@ function CpdTab({ sb }: { sb: SB }) {
         {awMsg && <p className={'text-sm ' + (awMsg.startsWith('Added') ? 'text-green-700' : 'text-red-700')}>{awMsg}</p>}
         {dir.length === 0 && <p className="text-sm text-gray-500">No members found yet. Applicants appear here after their payment is confirmed.</p>}
       </div>
-    
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={busy}
-      />
-</div>
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={busy} />
+    </div>
   );
 }
 
@@ -369,37 +302,18 @@ function CareerTab({ sb }: { sb: SB }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await sb.from('career_entries')
-      .select('id,member_id,kind,organisation,title,from_year,to_year,proof_path,status,rejection_reason,members(full_name)')
-      .order('status', { ascending: false });
-    if (error) {
-      console.error('career entries load failed:', error);
-      setMsg(`Could not load career records: ${error.message}`);
-    } else setRows((data ?? []) as CareerRow[]);
+    const { data, error } = await sb.from('career_entries').select('id,member_id,kind,organisation,title,from_year,to_year,proof_path,status,rejection_reason,members(full_name)').order('status', { ascending: false });
+    if (error) { console.error('career entries load failed:', error); setMsg(`Could not load career records: ${error.message}`); }
+    else setRows((data ?? []) as CareerRow[]);
   }, [sb]);
   useEffect(() => { load(); }, [load]);
 
   function edit(row: CareerRow) {
     setEditId(row.id);
-    setEditForm({
-      kind: row.kind,
-      organisation: row.organisation,
-      title: row.title,
-      from_year: String(row.from_year),
-      to_year: row.to_year == null ? '' : String(row.to_year),
-      status: row.status,
-      rejection_reason: row.rejection_reason ?? '',
-    });
-    setProofFile(null);
-    setProofFileKey(key => key + 1);
-    setMsg('');
+    setEditForm({ kind: row.kind, organisation: row.organisation, title: row.title, from_year: String(row.from_year), to_year: row.to_year == null ? '' : String(row.to_year), status: row.status, rejection_reason: row.rejection_reason ?? '' });
+    setProofFile(null); setProofFileKey(key => key + 1); setMsg('');
   }
-
-  function cancelEdit() {
-    setEditId(null);
-    setProofFile(null);
-    setProofFileKey(key => key + 1);
-  }
+  function cancelEdit() { setEditId(null); setProofFile(null); setProofFileKey(key => key + 1); }
 
   async function saveEdit() {
     if (!editId) return;
@@ -409,7 +323,6 @@ function CareerTab({ sb }: { sb: SB }) {
     if (!editForm.organisation.trim() || !editForm.title.trim() || !Number.isInteger(from) || from < 1) return setMsg('Enter the institution, title, and a valid start year.');
     if (to != null && (!Number.isInteger(to) || to < from)) return setMsg('The end year must be a whole year no earlier than the start year.');
     if (editForm.status === 'rejected' && !editForm.rejection_reason.trim()) return setMsg('Enter a reason for rejecting this record.');
-
     setBusy(true);
     let uploadedPath: string | undefined;
     if (proofFile) {
@@ -418,17 +331,7 @@ function CareerTab({ sb }: { sb: SB }) {
       uploadedPath = upload.path;
     }
     const status = editForm.status;
-    const result = await sb.from('career_entries').update({
-      kind: editForm.kind,
-      organisation: editForm.organisation.trim(),
-      title: editForm.title.trim(),
-      from_year: from,
-      to_year: to,
-      ...(uploadedPath ? { proof_path: uploadedPath } : {}),
-      status,
-      rejection_reason: status === 'rejected' ? editForm.rejection_reason.trim() : null,
-      reviewed_by: status === 'pending' ? null : await me(sb),
-    }).eq('id', editId).select('id').maybeSingle();
+    const result = await sb.from('career_entries').update({ kind: editForm.kind, organisation: editForm.organisation.trim(), title: editForm.title.trim(), from_year: from, to_year: to, ...(uploadedPath ? { proof_path: uploadedPath } : {}), status, rejection_reason: status === 'rejected' ? editForm.rejection_reason.trim() : null, reviewed_by: status === 'pending' ? null : await me(sb) }).eq('id', editId).select('id').maybeSingle();
     if (result.error || !result.data) {
       const cleanupError = await removeProof(sb, uploadedPath ?? null);
       setBusy(false);
@@ -436,26 +339,17 @@ function CareerTab({ sb }: { sb: SB }) {
     }
     playUiSound('success');
     const cleanupError = uploadedPath ? await removeProof(sb, row.proof_path) : null;
-    setBusy(false);
-    cancelEdit();
+    setBusy(false); cancelEdit();
     setMsg(cleanupError ? `Career record updated, but its previous proof could not be removed: ${cleanupError}` : 'Career record updated.');
     await load();
   }
 
   async function deleteEntry(row: CareerRow) {
-    const ok = await confirm({
-      title: 'Delete career record?',
-      message: `Delete "${row.title}" for ${row.members?.[0]?.full_name ?? 'this member'}? This cannot be undone.`,
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Delete career record?', message: `Delete "${row.title}" for ${row.members?.[0]?.full_name ?? 'this member'}? This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' });
     if (!ok) return;
     setBusy(true);
     const { data, error } = await sb.from('career_entries').delete().eq('id', row.id).select('id').maybeSingle();
-    if (error || !data) {
-      setBusy(false);
-      return setMsg(`Could not delete the career record: ${error?.message ?? 'The record was not deleted.'}`);
-    }
+    if (error || !data) { setBusy(false); return setMsg(`Could not delete the career record: ${error?.message ?? 'The record was not deleted.'}`); }
     playUiSound('delete');
     const cleanupError = await removeProof(sb, row.proof_path);
     setBusy(false);
@@ -475,35 +369,31 @@ function CareerTab({ sb }: { sb: SB }) {
     <div>
       <p className="text-sm text-gray-600">Open the proof letter, check it matches the entry, then verify. Verified entries show the Society’s mark on the member’s CV. Admins can correct or remove career records.</p>
       {msg && <p className="mt-2 text-sm">{msg}</p>}
-      <table className="mt-3 w-full text-sm">
-        <thead><tr><th className={th}>Member</th><th className={th}>Entry</th><th className={th}>Period</th><th className={th}>Proof</th><th className={th}>Status</th><th className={th}></th></tr></thead>
-        <tbody className="divide-y divide-gray-200">
-          {rows.map(r => (
-            <tr key={r.id}>
-              <td className={td}>{r.members?.[0]?.full_name}</td>
-              <td className={td}><b>{r.title}</b>, {r.organisation}<div className="text-gray-500 capitalize">{r.kind}</div></td>
-              <td className={td}>{r.from_year} to {r.to_year ?? 'present'}</td>
-              <td className={td}><button className="underline" onClick={() => openProof(sb, r.proof_path)}>View</button></td>
-              <td className={td}><span className={tag(r.status)}>{r.status}</span>{r.rejection_reason && <div className="text-gray-500">{r.rejection_reason}</div>}</td>
-              <td className={td}>
-                <div className="flex flex-wrap gap-2">
-                {r.status === 'pending' && (
-                  <>
-                    <button className={successBtn} onClick={() => review(r.id, true)}>Verify</button>
-                    <input className={input + ' w-44'} placeholder="Reason for rejecting" value={why[r.id] ?? ''} onChange={e => setWhy({ ...why, [r.id]: e.target.value })} />
-                    <button className={dangerBtn} onClick={() => review(r.id, false)}>Reject</button>
-                  </>
-                )}
-                  <button className={editBtn} onClick={() => edit(r)}>Edit</button>
-                  <button className={dangerBtn} disabled={busy} onClick={() => deleteEntry(r)}>Delete</button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="surface mt-3 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-gray-200 bg-gray-50"><tr><th className={th}>Member</th><th className={th}>Entry</th><th className={th}>Period</th><th className={th}>Proof</th><th className={th}>Status</th><th className={th}></th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td className={td}>{r.members?.[0]?.full_name}</td>
+                <td className={td}><b>{r.title}</b>, {r.organisation}<div className="text-gray-500 capitalize">{r.kind}</div></td>
+                <td className={td}>{r.from_year} to {r.to_year ?? 'present'}</td>
+                <td className={td}><button className="underline" onClick={() => openProof(sb, r.proof_path)}>View</button></td>
+                <td className={td}><span className={tag(r.status)}>{r.status}</span>{r.rejection_reason && <div className="text-gray-500">{r.rejection_reason}</div>}</td>
+                <td className={td}>
+                  <div className="flex flex-wrap gap-2">
+                    {r.status === 'pending' && (<> <button className={successBtn} onClick={() => review(r.id, true)}>Verify</button> <input className={input + ' w-44'} placeholder="Reason for rejecting" value={why[r.id] ?? ''} onChange={e => setWhy({ ...why, [r.id]: e.target.value })} /> <button className={dangerBtn} onClick={() => review(r.id, false)}>Reject</button> </>)}
+                    <button className={editBtn} onClick={() => edit(r)}>Edit</button>
+                    <button className={dangerBtn} disabled={busy} onClick={() => deleteEntry(r)}>Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {editId && (
-        <div className="mt-6 space-y-3 rounded border border-gray-200 p-4">
+        <div className="surface mt-6 space-y-3 p-4">
           <h2 className="font-medium">Edit career record</h2>
           <p className="text-sm text-gray-600">Changing a verified record updates the member’s career history immediately. The proof letter is required and can be replaced.</p>
           <div className="flex flex-wrap gap-2">
@@ -529,19 +419,8 @@ function CareerTab({ sb }: { sb: SB }) {
           </div>
         </div>
       )}
-    
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={busy}
-      />
-</div>
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={busy} />
+    </div>
   );
 }
 
@@ -563,30 +442,17 @@ function MembersTab({ sb }: { sb: SB }) {
     ]);
     if (members.error) { console.error('members load failed:', members.error); setErr(members.error.message); }
     else { setErr(''); setRows((members.data ?? []) as AdminMember[]); }
-    if (membershipTypes.error) {
-      console.error('membership types load failed:', membershipTypes.error);
-      setMsg(`Could not load membership types: ${membershipTypes.error.message}`);
-    } else setTypes((membershipTypes.data ?? []).map(type => type.code));
-    setYear(new Date().getFullYear());
-    setDone(true);
+    if (membershipTypes.error) { console.error('membership types load failed:', membershipTypes.error); setMsg(`Could not load membership types: ${membershipTypes.error.message}`); }
+    else setTypes((membershipTypes.data ?? []).map(type => type.code));
+    setYear(new Date().getFullYear()); setDone(true);
   }, [sb]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const status = (p: number | null) => (p == null ? 'Not paid' : p >= year ? 'Active' : 'Expired');
 
   function edit(member: AdminMember) {
     setEditId(member.id);
-    setF({
-      full_name: member.full_name,
-      member_type: member.member_type,
-      reg_no: member.reg_no ?? '',
-      phone: member.phone ?? '',
-      workplace: member.workplace ?? '',
-      bio: member.bio ?? '',
-    });
+    setF({ full_name: member.full_name, member_type: member.member_type, reg_no: member.reg_no ?? '', phone: member.phone ?? '', workplace: member.workplace ?? '', bio: member.bio ?? '' });
     setMsg('');
   }
 
@@ -595,20 +461,10 @@ function MembersTab({ sb }: { sb: SB }) {
     if (!f.full_name.trim()) return setMsg('Enter the member’s full name.');
     if (!types.includes(f.member_type)) return setMsg('Choose a valid membership type.');
     setBusy(true);
-    const { data, error } = await sb.from('members').update({
-      full_name: f.full_name.trim(),
-      member_type: f.member_type,
-      reg_no: f.reg_no.trim() || null,
-      phone: f.phone.trim() || null,
-      workplace: f.workplace.trim() || null,
-      bio: f.bio.trim() || null,
-    }).eq('id', editId).select('id').maybeSingle();
+    const { data, error } = await sb.from('members').update({ full_name: f.full_name.trim(), member_type: f.member_type, reg_no: f.reg_no.trim() || null, phone: f.phone.trim() || null, workplace: f.workplace.trim() || null, bio: f.bio.trim() || null }).eq('id', editId).select('id').maybeSingle();
     setBusy(false);
     if (error || !data) return setMsg(`Could not update member details: ${error?.message ?? 'The member was not changed.'}`);
-    playUiSound('success');
-    setEditId(null);
-    setMsg('Member details updated. Payment status was not changed.');
-    await load();
+    playUiSound('success'); setEditId(null); setMsg('Member details updated. Payment status was not changed.'); await load();
   }
 
   return (
@@ -616,21 +472,23 @@ function MembersTab({ sb }: { sb: SB }) {
       {err && <p className="mb-3 text-sm text-red-700">Could not load members: {err}</p>}
       {msg && <p className="mb-3 text-sm text-gray-700">{msg}</p>}
       {done && !err && rows.length === 0 && <p className="text-sm text-gray-600">No members yet. Applicants appear here after their payment is confirmed.</p>}
-      <table className="w-full text-sm">
-        <thead><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Type</th><th className={th}>Reg. no</th><th className={th}>Status</th><th className={th}></th></tr></thead>
-        <tbody className="divide-y divide-gray-200">
-          {rows.map(r => (
-            <tr key={r.id}>
-              <td className={td}>{r.full_name}</td><td className={td}>{r.email}</td>
-              <td className={td + ' capitalize'}>{r.member_type}</td><td className={td}>{r.reg_no}</td>
-              <td className={td}>{status(r.paid_through_year)}{r.paid_through_year ? ` (to ${r.paid_through_year})` : ''}</td>
-              <td className={td}><button className={editBtn} onClick={() => edit(r)}>Edit details</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="surface overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-gray-200 bg-gray-50"><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Type</th><th className={th}>Reg. no</th><th className={th}>Status</th><th className={th}></th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td className={td}>{r.full_name}</td><td className={td}>{r.email}</td>
+                <td className={td + ' capitalize'}>{r.member_type}</td><td className={td}>{r.reg_no}</td>
+                <td className={td}>{status(r.paid_through_year)}{r.paid_through_year ? ` (to ${r.paid_through_year})` : ''}</td>
+                <td className={td}><button className={editBtn} onClick={() => edit(r)}>Edit details</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {editId && (
-        <div className="mt-6 space-y-2 rounded border border-gray-200 p-4">
+        <div className="surface mt-6 space-y-2 p-4">
           <h2 className="font-medium">Edit member details</h2>
           <p className="text-sm text-gray-600">Email and payment status are read-only here. Membership status changes only after payment confirmation.</p>
           <input className={input + ' w-full'} placeholder="Full name" value={f.full_name} onChange={e => setF({ ...f, full_name: e.target.value })} />
@@ -676,16 +534,10 @@ function RolesTab({ sb, chief }: { sb: SB; chief: boolean }) {
     if (!editName || !editName.name.trim()) return setMsg('Enter a name.');
     const { error } = await sb.from('staff_roles').update({ name: editName.name.trim() }).eq('email', editName.email);
     if (error) return setMsg(`Could not update the staff name: ${error.message}`);
-    playUiSound('success');
-    setEditName(null); setMsg('Staff name updated.'); load();
+    playUiSound('success'); setEditName(null); setMsg('Staff name updated.'); load();
   }
   async function remove(email: string) {
-    const ok = await confirm({
-      title: 'Remove staff access?',
-      message: "Remove this person's access to the admin workspace? This cannot be undone.",
-      confirmLabel: 'Remove access',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Remove staff access?', message: "Remove this person's access to the admin workspace? This cannot be undone.", confirmLabel: 'Remove access', tone: 'danger' });
     if (!ok) return;
     const { error } = await sb.from('staff_roles').delete().eq('email', email);
     if (!error) playUiSound('delete');
@@ -696,33 +548,26 @@ function RolesTab({ sb, chief }: { sb: SB; chief: boolean }) {
     <div>
       <p className="text-sm text-gray-600">Admins can view everything. Only the chief admin can grant, change or remove roles. The email must match the person’s Google account.</p>
       {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
-      <table className="mt-3 w-full text-sm">
-        <thead><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Role</th><th className={th}></th></tr></thead>
-        <tbody className="divide-y divide-gray-200">
-          {rows.map(r => (
-            <tr key={r.email}>
-              <td className={td}>{chief && editName?.email === r.email
-                ? <input className={input} value={editName.name} onChange={e => setEditName({ ...editName, name: e.target.value })} />
-                : r.name}</td><td className={td}>{r.email}</td>
-              <td className={td}>
-                {chief && r.role !== 'chief_admin' ? (
-                  <select className={input} value={r.role} onChange={e => change(r.email, e.target.value)}>
-                    <option value="admin">Admin</option><option value="cpd_coordinator">CPD coordinator</option>
-                  </select>
-                ) : ROLE[r.role]}
-              </td>
-              <td className={td}>{chief && <>
-                {editName?.email === r.email
-                  ? <><button className={btn} onClick={saveName}>Save name</button> <button className={alt} onClick={() => setEditName(null)}>Cancel</button></>
-                  : <button className={editBtn} onClick={() => { setEditName({ email: r.email, name: r.name }); setMsg(''); }}>Edit name</button>}
-                {r.role !== 'chief_admin' && <button className={dangerBtn + ' ml-2'} onClick={() => remove(r.email)}>Remove access</button>}
-              </>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="surface mt-3 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-gray-200 bg-gray-50"><tr><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Role</th><th className={th}></th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map(r => (
+              <tr key={r.email}>
+                <td className={td}>{chief && editName?.email === r.email ? <input className={input} value={editName.name} onChange={e => setEditName({ ...editName, name: e.target.value })} /> : r.name}</td>
+                <td className={td}>{r.email}</td>
+                <td className={td}>{chief && r.role !== 'chief_admin' ? (<select className={input} value={r.role} onChange={e => change(r.email, e.target.value)}><option value="admin">Admin</option><option value="cpd_coordinator">CPD coordinator</option></select>) : ROLE[r.role]}</td>
+                <td className={td}>{chief && <>
+                  {editName?.email === r.email ? <><button className={btn} onClick={saveName}>Save name</button> <button className={alt} onClick={() => setEditName(null)}>Cancel</button></> : <button className={editBtn} onClick={() => { setEditName({ email: r.email, name: r.name }); setMsg(''); }}>Edit name</button>}
+                  {r.role !== 'chief_admin' && <button className={dangerBtn + ' ml-2'} onClick={() => remove(r.email)}>Remove access</button>}
+                </>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {chief && (
-        <div className="mt-8 space-y-2 rounded border border-gray-200 p-4">
+        <div className="surface mt-8 space-y-2 p-4">
           <h2 className="font-medium">Give access to an account</h2>
           <div className="flex flex-wrap gap-2">
             <input className={input} placeholder="Name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} />
@@ -734,19 +579,8 @@ function RolesTab({ sb, chief }: { sb: SB; chief: boolean }) {
           </div>
         </div>
       )}
-    
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={busy}
-      />
-</div>
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={busy} />
+    </div>
   );
 }
 
@@ -763,43 +597,21 @@ function MembershipTypesTab({ sb }: { sb: SB }) {
 
   const load = useCallback(async () => {
     const types = await sb.from('membership_types').select('code,registration_fee,renewal_fee,late_fine,cpd_min').order('code');
-    if (types.error) {
-      console.error('membership types load failed:', types.error);
-      setMsg(`Could not load membership types: ${types.error.message}`);
-      return;
-    }
-    const usage = await Promise.all((types.data ?? []).map(async type => ({
-      code: type.code,
-      result: await sb.from('members').select('id', { count: 'exact', head: true }).eq('member_type', type.code).not('paid_through_year', 'is', null),
-    })));
+    if (types.error) { console.error('membership types load failed:', types.error); setMsg(`Could not load membership types: ${types.error.message}`); return; }
+    const usage = await Promise.all((types.data ?? []).map(async type => ({ code: type.code, result: await sb.from('members').select('id', { count: 'exact', head: true }).eq('member_type', type.code).not('paid_through_year', 'is', null) })));
     const failedUsage = usage.find(item => item.result.error);
-    if (failedUsage?.result.error) {
-      console.error('member type usage load failed:', failedUsage.result.error);
-      setMsg(`Could not check members using ${failedUsage.code}: ${failedUsage.result.error.message}`);
-      return;
-    }
+    if (failedUsage?.result.error) { console.error('member type usage load failed:', failedUsage.result.error); setMsg(`Could not check members using ${failedUsage.code}: ${failedUsage.result.error.message}`); return; }
     setRows((types.data ?? []) as MembershipType[]);
     setMemberCounts(Object.fromEntries(usage.map(item => [item.code, item.result.count ?? 0])));
   }, [sb]);
-
   useEffect(() => { load(); }, [load]);
 
   function startEdit(type: MembershipType) {
     setEditCode(type.code);
-    setForm({
-      code: type.code,
-      registration_fee: String(type.registration_fee),
-      renewal_fee: String(type.renewal_fee),
-      late_fine: String(type.late_fine),
-      cpd_min: String(type.cpd_min),
-    });
+    setForm({ code: type.code, registration_fee: String(type.registration_fee), renewal_fee: String(type.renewal_fee), late_fine: String(type.late_fine), cpd_min: String(type.cpd_min) });
     setMsg('');
   }
-
-  function resetForm() {
-    setEditCode(null);
-    setForm({ code: '', registration_fee: '', renewal_fee: '', late_fine: '', cpd_min: '' });
-  }
+  function resetForm() { setEditCode(null); setForm({ code: '', registration_fee: '', renewal_fee: '', late_fine: '', cpd_min: '' }); }
 
   async function save() {
     const code = form.code.trim().toLowerCase();
@@ -811,51 +623,34 @@ function MembershipTypesTab({ sb }: { sb: SB }) {
     if (![registrationFee, renewalFee, lateFine].every(value => Number.isSafeInteger(value) && value >= 0)) return setMsg('Fees and fines must be whole, non-negative UGX amounts.');
     if (!Number.isInteger(cpdMin) || cpdMin < 0) return setMsg('The CPD minimum must be a whole number of 0 or more.');
     setBusy(true);
-    const payload = {
-      registration_fee: registrationFee,
-      renewal_fee: renewalFee,
-      late_fine: lateFine,
-      cpd_min: cpdMin,
-    };
-    const result = editCode
-      ? await sb.from('membership_types').update(payload).eq('code', editCode).select('code').maybeSingle()
-      : await sb.from('membership_types').insert({ code, ...payload }).select('code').maybeSingle();
+    const payload = { registration_fee: registrationFee, renewal_fee: renewalFee, late_fine: lateFine, cpd_min: cpdMin };
+    const result = editCode ? await sb.from('membership_types').update(payload).eq('code', editCode).select('code').maybeSingle() : await sb.from('membership_types').insert({ code, ...payload }).select('code').maybeSingle();
     setBusy(false);
     if (result.error || !result.data) return setMsg(`Could not ${editCode ? 'update' : 'add'} the membership type: ${result.error?.message ?? 'No changes were saved.'}`);
-    playUiSound('success');
-    resetForm();
-    setMsg(editCode ? 'Membership type updated.' : 'Membership type added.');
-    await load();
+    playUiSound('success'); resetForm(); setMsg(editCode ? 'Membership type updated.' : 'Membership type added.'); await load();
   }
 
   async function remove(type: MembershipType) {
     const count = memberCounts[type.code] ?? 0;
     if (count > 0) return setMsg(`Cannot delete ${type.code}: ${count} member${count === 1 ? ' uses' : 's use'} this type. Reassign them first.`);
-    const ok = await confirm({
-      title: 'Delete membership type?',
-      message: `Delete the unused "${type.code}" membership type? This cannot be undone.`,
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Delete membership type?', message: `Delete the unused "${type.code}" membership type? This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' });
     if (!ok) return;
     setBusy(true);
     const { data, error } = await sb.from('membership_types').delete().eq('code', type.code).select('code').maybeSingle();
     setBusy(false);
     if (error || !data) return setMsg(`Could not delete the membership type: ${error?.message ?? 'It may now be in use.'}`);
     playUiSound('delete');
-    if (editCode === type.code) resetForm();
-    setMsg('Membership type deleted.');
-    await load();
+    if (editCode === type.code) resetForm(); setMsg('Membership type deleted.'); await load();
   }
 
   return (
     <div>
       <p className="text-sm text-gray-600">Changes affect new registrations and future renewal calculations. Existing payment records are not changed. Only the chief admin can manage these settings.</p>
       {msg && <p className="mt-2 text-sm text-gray-700">{msg}</p>}
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead><tr><th className={th}>Type</th><th className={th}>Registration</th><th className={th}>Renewal</th><th className={th}>Late fine</th><th className={th}>CPD minimum</th><th className={th}>Members</th><th className={th}>Actions</th></tr></thead>
-          <tbody className="divide-y divide-gray-200">
+      <div className="surface mt-3 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-gray-200 bg-gray-50"><tr><th className={th}>Type</th><th className={th}>Registration</th><th className={th}>Renewal</th><th className={th}>Late fine</th><th className={th}>CPD minimum</th><th className={th}>Members</th><th className={th}>Actions</th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
             {rows.map(type => (
               <tr key={type.code}>
                 <td className={td + ' capitalize'}>{type.code}</td>
@@ -874,7 +669,7 @@ function MembershipTypesTab({ sb }: { sb: SB }) {
           </tbody>
         </table>
       </div>
-      <div className="mt-6 space-y-3 rounded border border-gray-200 p-4">
+      <div className="surface mt-6 space-y-3 p-4">
         <h2 className="font-medium">{editCode ? `Edit ${editCode}` : 'Add a membership type'}</h2>
         <div className="flex flex-wrap gap-2">
           <input className={input + ' w-40'} placeholder="Code, e.g. professional" value={form.code} disabled={Boolean(editCode)} onChange={e => setForm({ ...form, code: e.target.value })} />
@@ -888,18 +683,7 @@ function MembershipTypesTab({ sb }: { sb: SB }) {
           {editCode && <button className={alt} disabled={busy} onClick={resetForm}>Cancel</button>}
         </div>
       </div>
-    
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={busy}
-      />
-</div>
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={busy} />
+    </div>
   );
 }

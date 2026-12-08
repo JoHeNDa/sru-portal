@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { SB, input, btn, alt, editBtn, dangerBtn, tag, uploadProof, removeProof, viewProof } from './shared';
 import { playUiSound } from '@/lib/ui-sound';
@@ -60,12 +60,7 @@ export default function CareerSection({ sb, memberId }: { sb: SB; memberId: stri
   }
 
   async function remove(c: Car) {
-    const ok = await confirm({
-      title: 'Delete career entry?',
-      message: 'This entry will be permanently deleted. This cannot be undone.',
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    });
+    const ok = await confirm({ title: 'Delete career entry?', message: 'This entry will be permanently deleted. This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' });
     if (!ok) return;
     const { error } = await sb.from('career_entries').delete().eq('id', c.id);
     if (error) return setMsg('Could not delete: ' + error.message);
@@ -78,7 +73,7 @@ export default function CareerSection({ sb, memberId }: { sb: SB; memberId: stri
       <h2 className="text-xl font-semibold">Career journey</h2>
       <p className="mt-1 text-gray-600">Record your education and each workplace with proof. Verified entries carry the Society’s mark on your CV.</p>
 
-      <WaveCard className="mt-4 space-y-2 rounded border border-gray-200 p-4">
+      <WaveCard className="surface mt-4 space-y-3 p-4">
         <h3 className="font-medium">{editId ? 'Edit entry' : 'Add an entry'}</h3>
         <div className="flex flex-wrap gap-2">
           <select className={input} value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}>
@@ -93,39 +88,33 @@ export default function CareerSection({ sb, memberId }: { sb: SB; memberId: stri
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label>{editId ? 'Replace proof (optional)' : 'Proof (admission or posting letter)'} <input key={rk} type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
-          <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Add entry'}</button>
-          {editId && <button className={alt} onClick={reset}>Cancel</button>}
         </div>
-        {msg && <p className="text-sm text-gray-700">{msg}</p>}
+        <div className="flex items-center justify-between gap-2">
+          {msg ? <p className={"text-sm " + (msg.startsWith('Could not') ? 'text-red-700' : 'text-gray-700')}>{msg}</p> : <span />}
+          <div className="flex gap-2">
+            {editId && <button className={alt} onClick={reset}>Cancel</button>}
+            <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Add entry'}</button>
+          </div>
+        </div>
       </WaveCard>
 
       <ul className="mt-4 divide-y divide-gray-200">
         {rows.map((c, index) => (
           <li key={c.id}>
             <WaveCard index={index} className="py-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-48 flex-1"><b>{c.title}</b>, {c.organisation} ({c.from_year} to {c.to_year ?? 'present'}) <span className={tag(c.status)}>{c.status}</span></div>
-              {c.proof_path && <button className={alt} onClick={() => viewProof(sb, c.proof_path)}>View proof</button>}
-              {c.status !== 'verified' && <button className={editBtn} onClick={() => edit(c)}>Edit</button>}
-              {c.status !== 'verified' && <button className={dangerBtn} onClick={() => remove(c)}>Delete</button>}
-            </div>
-            {c.rejection_reason && <div className="text-sm text-gray-600">Reason: {c.rejection_reason}</div>}
-            {c.status === 'verified' && <div className="text-sm text-gray-500">Verified entries are locked. Contact the Society to correct one.</div>}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-48 flex-1"><b>{c.title}</b>, {c.organisation} ({c.from_year} to {c.to_year ?? 'present'}) <span className={tag(c.status)}>{c.status}</span></div>
+                {c.proof_path && <button className={alt} onClick={() => viewProof(sb, c.proof_path)}>View proof</button>}
+                {c.status !== 'verified' && <button className={editBtn} onClick={() => edit(c)}>Edit</button>}
+                {c.status !== 'verified' && <button className={dangerBtn} onClick={() => remove(c)}>Delete</button>}
+              </div>
+              {c.rejection_reason && <div className="text-sm text-gray-600">Reason: {c.rejection_reason}</div>}
+              {c.status === 'verified' && <div className="text-sm text-gray-500">Verified entries are locked. Contact the Society to correct one.</div>}
             </WaveCard>
           </li>
         ))}
       </ul>
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={false}
-      />
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={false} />
     </section>
   );
 }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { SB, input, btn, alt, editBtn, dangerBtn, tag, uploadProof, removeProof, viewProof } from './shared';
 import { playUiSound } from '@/lib/ui-sound';
@@ -47,7 +47,7 @@ export default function CpdSection({ sb, memberId, min }: { sb: SB; memberId: st
     }
     const payload: Record<string, unknown> = { title: f.title.trim(), points };
     if (proof_path) payload.proof_path = proof_path;
-    if (editId) Object.assign(payload, { status: 'pending', rejection_reason: null, reviewed_by: null });   // an edited entry is checked again
+    if (editId) Object.assign(payload, { status: 'pending', rejection_reason: null, reviewed_by: null });
     else payload.member_id = memberId;
 
     const { error } = editId ? await sb.from('cpd_entries').update(payload).eq('id', editId) : await sb.from('cpd_entries').insert(payload);
@@ -78,10 +78,10 @@ export default function CpdSection({ sb, memberId, min }: { sb: SB; memberId: st
   return (
     <section>
       <h2 className="text-xl font-semibold">CPD points</h2>
-      <p className="mt-1">{pts}{min ? ` of ${min}` : ''} verified points in {year || ''}. All years: {total}. Points restart each year.</p>
-      {min > 0 && <div className="mt-2 h-2 border border-gray-300"><div className="h-full bg-teal-800" style={{ width: `${Math.min(100, (pts / min) * 100)}%` }} /></div>}
+      <p className="mt-1 text-gray-600">{pts}{min ? ` of ${min}` : ''} verified points in {year || ''}. All years: {total}. Points restart each year.</p>
+      {min > 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-teal-800" style={{ width: `${Math.min(100, (pts / min) * 100)}%` }} /></div>}
 
-      <WaveCard className="mt-4 space-y-2 rounded border border-gray-200 p-4">
+      <WaveCard className="surface mt-4 space-y-3 p-4">
         <h3 className="font-medium">{editId ? 'Edit CPD activity' : 'Submit a CPD activity'}</h3>
         <div className="flex flex-wrap gap-2">
           <input className={input + ' flex-1'} placeholder="Activity title" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
@@ -89,39 +89,33 @@ export default function CpdSection({ sb, memberId, min }: { sb: SB; memberId: st
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label>{editId ? 'Replace certificate (optional)' : 'Certificate'} <input key={rk} type="file" accept="image/*,.pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
-          <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Submit for verification'}</button>
-          {editId && <button className={alt} onClick={reset}>Cancel</button>}
         </div>
-        {msg && <p className="text-sm text-gray-700">{msg}</p>}
+        <div className="flex items-center justify-between gap-2">
+          {msg ? <p className={"text-sm " + (msg.startsWith('Could not') ? 'text-red-700' : 'text-gray-700')}>{msg}</p> : <span />}
+          <div className="flex gap-2">
+            {editId && <button className={alt} onClick={reset}>Cancel</button>}
+            <button className={btn} disabled={busy} onClick={save}>{busy ? 'Saving...' : editId ? 'Save changes' : 'Submit for verification'}</button>
+          </div>
+        </div>
       </WaveCard>
 
       <ul className="mt-4 divide-y divide-gray-200">
         {rows.map((c, index) => (
           <li key={c.id}>
             <WaveCard index={index} className="py-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-48 flex-1">{c.title} ({c.year}), {c.points} points. <span className={tag(c.status)}>{c.status}</span></div>
-              {c.proof_path && <button className={alt} onClick={() => viewProof(sb, c.proof_path)}>View certificate</button>}
-              {!locked(c) && <button className={editBtn} onClick={() => edit(c)}>Edit</button>}
-              {!locked(c) && <button className={dangerBtn} onClick={() => remove(c)}>Delete</button>}
-            </div>
-            {c.rejection_reason && <div className="text-sm text-gray-600">Reason: {c.rejection_reason}</div>}
-            {locked(c) && <div className="text-sm text-gray-500">Verified entries are locked. Contact the Society to correct one.</div>}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-48 flex-1">{c.title} ({c.year}), {c.points} points. <span className={tag(c.status)}>{c.status}</span></div>
+                {c.proof_path && <button className={alt} onClick={() => viewProof(sb, c.proof_path)}>View certificate</button>}
+                {!locked(c) && <button className={editBtn} onClick={() => edit(c)}>Edit</button>}
+                {!locked(c) && <button className={dangerBtn} onClick={() => remove(c)}>Delete</button>}
+              </div>
+              {c.rejection_reason && <div className="text-sm text-gray-600">Reason: {c.rejection_reason}</div>}
+              {locked(c) && <div className="text-sm text-gray-500">Verified entries are locked. Contact the Society to correct one.</div>}
             </WaveCard>
           </li>
         ))}
       </ul>
-      <ConfirmModal
-        open={!!modalState}
-        title={modalState?.title ?? ''}
-        message={modalState?.message ?? ''}
-        confirmLabel={modalState?.confirmLabel}
-        cancelLabel={modalState?.cancelLabel}
-        tone={modalState?.tone}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-        busy={false}
-      />
+      <ConfirmModal open={!!modalState} title={modalState?.title ?? ''} message={modalState?.message ?? ''} confirmLabel={modalState?.confirmLabel} cancelLabel={modalState?.cancelLabel} tone={modalState?.tone} onConfirm={handleConfirm} onCancel={handleCancel} busy={false} />
     </section>
   );
 }

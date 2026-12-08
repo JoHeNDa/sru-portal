@@ -1,7 +1,7 @@
-import { browser } from '@/lib/browser';
+﻿import { browser } from '@/lib/browser';
 
 export type SB = ReturnType<typeof browser>;
-export const input = 'rounded border border-gray-300 p-2';
+export const input = 'rounded-md border border-gray-300 px-3 py-2 text-sm';
 export const btn = 'button-primary px-4 py-2 disabled:opacity-50';
 export const alt = 'button-neutral px-3 py-1.5 text-sm disabled:opacity-50';
 export const editBtn = 'button-edit px-3 py-1.5 text-sm disabled:opacity-50';
@@ -9,7 +9,6 @@ export const successBtn = 'button-success px-3 py-1.5 text-sm disabled:opacity-5
 export const dangerBtn = 'button-danger px-3 py-1.5 text-sm disabled:opacity-50';
 export const tag = (s: string) => (s === 'verified' ? 'text-green-700' : s === 'rejected' ? 'text-red-700' : 'text-amber-700');
 
-// Uploads a private proof document into the member's own folder.
 export async function uploadProof(sb: SB, memberId: string, file: File) {
   const path = `${memberId}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, '_')}`;
   const { error } = await sb.storage.from('proofs').upload(path, file);

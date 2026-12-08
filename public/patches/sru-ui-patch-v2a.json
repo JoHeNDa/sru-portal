@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0-alpha",
+  "description": "v2a — workspace professionalization: unify surfaces, tables, forms, buttons; Avatar via next/image",
+  "files": [
+    {
+      "path": "components/member/shared.ts",
+      "mode": "overwrite",
+      "content": "import { browser } from '@/lib/browser';\n\nexport type SB = ReturnType<typeof browser>;\nexport const input = 'rounded-md border border-gray-300 px-3 py-2 text-sm';\nexport const btn = 'button-primary px-4 py-2 disabled:opacity-50';\nexport const alt = 'button-neutral px-3 py-1.5 text-sm disabled:opacity-50';\nexport const editBtn = 'button-edit px-3 py-1.5 text-sm disabled:opacity-50';\nexport const successBtn = 'button-success px-3 py-1.5 text-sm disabled:opacity-50';\nexport const dangerBtn = 'button-danger px-3 py-1.5 text-sm disabled:opacity-50';\nexport const tag = (s: string) => (s === 'verified' ? 'text-green-700' : s === 'rejected' ? 'text-red-700' : 'text-amber-700');\n\nexport async function uploadProof(sb: SB, memberId: string, file: File) {\n  const path = `${memberId}/${Date.now()}-${file.name.replace(/[^\\w.\\-]/g, '_')}`;\n  const { error } = await sb.storage.from('proofs').upload(path, file);\n  return error ? { error: error.message } : { path };\n}\nexport async function removeProof(sb: SB, path: string | null | undefined) {\n  if (path) await sb.storage.from('proofs').remove([path]);\n}\nexport async function viewProof(sb: SB, path: string | null) {\n  if (!path) return;\n  const { data } = await sb.storage.from('proofs').createSignedUrl(path, 300);\n  if (data?.signedUrl) window.open(data.signedUrl, '_blank');\n}\n"
+    },
+    {
+      "path": "components/ui.tsx",
+      "mode": "overwrite",
+      "content": "import Image from 'next/image';\n\nexport const fmt = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });\n\nexport function Avatar({ name, src, size = 'h-10 w-10' }: { name: string; src?: string; size?: string }) {\n  const ini = name.replace(/[^A-Za-z ]/g, ' ').trim().split(/\\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();\n  return src\n    ? <Image src={src} alt=\"\" width={40} height={40} className={`${size} rounded-full object-cover`} />\n    : <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-teal-800 text-sm font-semibold text-white`}>{ini}</span>;\n}\n\n// Shows whether an event is still ahead or already over.\nexport function StatusBadge({ upcoming }: { upcoming: boolean }) {\n  return (\n    <span className={`rounded px-2 py-0.5 text-xs font-medium ${upcoming ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>\n      {upcoming ? 'Upcoming' : 'Previous'}\n    </span>\n  );\n}\n"
+    }
+  ],
+  "notes": "Phase 2a of the workspace pass. This file covers shared primitives first; the admin and member page rewrites are in sru-ui-patch-v2a2.json. Apply v2a, then v2a2, then build once."
+}
